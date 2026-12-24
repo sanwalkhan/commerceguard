@@ -68,6 +68,16 @@ function returnWindow(r: EligibilityResponse, policy: RetailerResponse | null, m
   return { answer: open ? "yes" : openEnded ? "unknown" : "no", deadline, daysLeft: daysBetween(asOf, deadline), days, kind, basis };
 }
 
+/**
+ * Pricemend holds one holiday date per store, but a store can give paid members
+ * a later one (Best Buy, 2026: Jan 31 against Jan 15). So for a member the
+ * holiday date is safe to act on while open, and proves nothing once passed.
+ */
+function memberHoliday(w: Window, policy: RetailerResponse | null, member: boolean): Window {
+  if (!member || w.kind !== "Seasonal extension" || (policy && policy.member_window_days == null)) return w;
+  return { ...w, answer: w.answer === "no" ? "unknown" : w.answer, basis: "This is the store's general holiday date. Paid members may have longer, so check the store's own terms." };
+}
+
 export function adjustmentAnswer(r: EligibilityResponse): Answer {
   if (r.price_adjustment?.adjusts === false) return "no";
   if (r.applies === false) return "unknown";
@@ -106,7 +116,7 @@ function describe(r: EligibilityResponse, w: Window, canAdjust: Answer, adjustDe
 export function interpretEligibility(r: EligibilityResponse, input: InvestigationInput, context: EligibilityContext = {}): EligibilityFinding {
   const policy = context.policy ?? null;
   const asOf = context.asOf ?? new Date().toISOString().slice(0, 10);
-  const window = returnWindow(r, policy, input.member, asOf);
+  const window = memberHoliday(returnWindow(r, policy, input.member, asOf), policy, input.member);
   const canAdjust = adjustmentAnswer(r);
   const pa = r.price_adjustment;
   const adjustDeadline = pa?.adjusts === false ? null : pa?.adjusts || r.remedy === "adjust" ? (r.deadline ?? null) : null;

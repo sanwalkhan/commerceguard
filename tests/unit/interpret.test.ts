@@ -76,6 +76,15 @@ describe("return window against price-match window", () => {
     const policy = { ...fx.harbor, holiday_extension: { ...fx.harbor.holiday_extension, extended_deadline: "2027-05-01" } };
     expect(run("2026-12-01", "2026-12-24", policy)).toMatchObject({ deadline: "2027-05-01", windowKind: "Seasonal extension" });
   });
+  it("warns a member that the general holiday date may not be their last day", () => {
+    const policy = retailerSchema.parse(fx.retailer);
+    const holiday = (over: object, member: boolean) => interpretEligibility(eligibilitySchema.parse({ ...fx.eligibility, ...over }), input({ member }), { policy, asOf: "2026-12-25" });
+    expect(holiday({}, true)).toMatchObject({ canReturn: "yes", windowKind: "Seasonal extension", basis: expect.stringContaining("Paid members may have longer") });
+    expect(holiday({}, false).basis).toBeNull();
+    const passed = { eligible: false, expired: true };
+    expect(holiday(passed, true)).toMatchObject({ canReturn: "unknown", outcome: "UNKNOWN" });
+    expect(holiday(passed, false)).toMatchObject({ canReturn: "no", outcome: "WINDOW_CLOSED" });
+  });
   it("does not call a member's date seasonal", () => {
     const f = interpretEligibility(eligibilitySchema.parse(fx.memberEligibility), input({ member: true }), { policy: retailerSchema.parse(fx.retailer), asOf: "2026-12-25" });
     expect(f).toMatchObject({ windowKind: "Member window", deadline: "2027-02-08", windowDays: 45 });
