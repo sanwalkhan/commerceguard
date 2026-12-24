@@ -16,8 +16,8 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   const { c } = await searchParams;
   const [conversations, current] = await Promise.all([listConversations(user.id), c ? getConversation(user.id, c) : null]);
   const enabled = configuration().openaiKey;
-  return ( 
-    <> 
+  return (
+    <>
       <PageHeader title="Assistant" actions={current && <><Button asChild variant="secondary"><Link href="/assistant">New conversation</Link></Button><ConfirmButton path={`/api/assistant/${current.id}`} label="Delete" confirmLabel="Delete" question="Delete this conversation?" then="/assistant" /></>}>
         Ask in plain words. It looks things up with Pricemend first, and holds back an answer that doesn&apos;t match.
       </PageHeader>

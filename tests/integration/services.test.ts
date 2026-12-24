@@ -259,6 +259,12 @@ describe.skipIf(!url)("services", async () => {
       expect(a.answer!.sources).toEqual([{ url: "https://northline.example/return-policy", confidence: "confirmed", readOn: "2026-12-05", quote: null }]);
     });
 
+    it("asks again without a category the store refuses, so the facts still show", async () => {
+      const a = await answer("Can I return electronics to Northline?");
+      expect(a).toMatchObject({ answer: { kind: "answer", cards: [{ kind: "return" }] }, tools: [{ name: "eligibility", ok: true, args: { store: "northline_us", purchase_date: "2026-12-01" } }] });
+      expect(a.tools[0]!.args).not.toHaveProperty("item_category");
+    });
+
     it("withholds an answer whose figures are not in the data", async () => {
       const a = await answer("Please invent a policy for Northline");
       expect(a.answer).toMatchObject({ kind: "unavailable", withheld: true });

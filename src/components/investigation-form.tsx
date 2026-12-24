@@ -96,7 +96,7 @@ export function InvestigationForm({ initialChecks, initialInput, selectable = fa
     const missing: Record<string, string> = {};
     if (store && !retailer && (!selectable || !has("RECALL", "DUTY"))) missing.retailerId = "Choose a store from the list";
     if (only("ELIGIBILITY") && !values.purchaseDate) missing.purchaseDate = "Enter the purchase date";
-    if (only("RECALL") && !values.upc.trim() && !values.model.trim() && !values.productName.trim()) missing.upc = "Enter a barcode, a model number or a product name";
+    if (only("RECALL") && !values.upc.trim() && !values.model.trim() && !values.productName.trim()) missing.productName = "Enter a product name, a model number or a barcode";
     if (only("DUTY")) {
       if (!values.htsCode.trim()) missing.htsCode = "Enter a tariff code, or find one below";
       if (!values.origin) missing.origin = "Choose the country of origin";
@@ -185,16 +185,16 @@ export function InvestigationForm({ initialChecks, initialInput, selectable = fa
           <div className={grid}>
             {(has("RECALL") || selectable) && (
               <>
-                <Field id="upc" label="Barcode number" error={errors.upc} hint={oddBarcode ? "The last digit doesn't fit the rest. Check for a mistyped digit, or carry on if it's printed that way." : has("RECALL") ? "Gives the firmest recall match." : undefined}><Input inputMode="numeric" placeholder="UPC, EAN or GTIN" {...bind("upc")} /></Field>
-                <Field id="model" label="Model number" error={errors.model}><Input {...bind("model")} /></Field>
-                <Field id="brand" label="Brand" error={errors.brand}><Input {...bind("brand")} /></Field>
                 <Field id="productName" label="Product name" error={errors.productName}><Input {...bind("productName")} /></Field>
+                <Field id="brand" label="Brand" error={errors.brand}><Input {...bind("brand")} /></Field>
+                <Field id="model" label="Model number" error={errors.model}><Input {...bind("model")} /></Field>
+                <Field id="upc" label="Barcode number" error={errors.upc} hint={oddBarcode ? "The last digit doesn't fit the rest. Check for a mistyped digit, or carry on if it's printed that way." : has("RECALL") ? "Gives the firmest recall match." : undefined}><Input inputMode="numeric" placeholder="UPC, EAN or GTIN" {...bind("upc")} /></Field>
                 {has("RECALL") && <Field id="lot" label="Lot or batch code" optional error={errors.lot} hint="Useful for food."><Input {...bind("lot")} /></Field>}
               </>
             )}
             {store && (
               <>
-                <Field id="category" label="Category" optional error={errors.category} hint="Used only at stores with a window per category."><Input placeholder="For example, cameras" {...bind("category")} /></Field>
+                <Field id="category" label="Category" optional error={errors.category} hint="Some stores give electronics, phones or other items less time."><Input placeholder="For example, cameras" {...bind("category")} /></Field>
                 {has("ELIGIBILITY") && (
                   <Field id="condition" label="Condition" optional>
                     <Select {...bind("condition")}><option value="">Not given</option>{CONDITIONS.map((c) => <option key={c} value={c}>{humanize(c)}</option>)}</Select>

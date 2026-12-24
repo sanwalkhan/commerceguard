@@ -10,7 +10,14 @@ import { factCards, recallLabel } from "./facts";
 import { collectSources, contradictions, unsupportedFigures } from "./grounding";
 import { instructions } from "./prompt";
 
-export type ToolRun = { name: string; args: Record<string, unknown>; ok: boolean; data: unknown };
+export type ToolRun = {
+  name: string;
+  args: Record<string, unknown>;
+  ok: boolean;
+  data: unknown;
+  /** A category the store refused, kept so its own rule for it can still be shown. */
+  category?: string;
+};
 export type Turn = { role: "user" | "assistant"; content: string; tools: ToolRun[] };
 
 export type AssistantDeps = {
@@ -109,7 +116,13 @@ export async function runAssistant(deps: AssistantDeps, history: Turn[], questio
           try {
             if (runs.length + i >= MAX_TOOL_CALLS) throw new AppError("TOO_MANY_REQUESTS", "Tool call limit reached for this question.", 429);
             run.args = JSON.parse(call.arguments || "{}") as Record<string, unknown>;
-            const result = await deps.mcp.callTool(call.name, run.args);
+            let result = await deps.mcp.callTool(call.name, run.args);
+            // Stores with one window refuse a category, and the whole lookup with it.
+            const { item_category: category, ...rest } = run.args;
+            if (!result.ok && call.name === "eligibility" && typeof category === "string") {
+              result = await deps.mcp.callTool(call.name, rest);
+              run = { ...run, args: rest, category };
+            }
             run = { ...run, ok: result.ok, data: result.data };
           } catch (error) {
             run.data = { error: error instanceof AppError ? error.message : "The tool could not be called with those arguments." };

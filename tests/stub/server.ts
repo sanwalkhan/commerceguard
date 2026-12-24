@@ -28,8 +28,8 @@ function mcpServer() {
   const text = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data) }] });
   server.registerTool("find_store", { description: "Resolve a shop name", inputSchema: { query: z.string() } }, async () => text(fx.search));
   server.registerTool("store_policy", { description: "Policy", inputSchema: { store: z.string() } }, async ({ store }) => text(store === "harbor_us" ? fx.harbor : fx.retailer));
-  server.registerTool("eligibility", { description: "Eligibility", inputSchema: { store: z.string(), purchase_date: z.string() } }, async ({ store }) =>
-    store === "harbor_us" ? text(fx.harborEligibility("2026-10-20", new Date().toISOString().slice(0, 10))) : store === "northline_us" ? text(fx.eligibility) : { ...text({ error: "no such store" }), isError: true });
+  server.registerTool("eligibility", { description: "Eligibility", inputSchema: { store: z.string(), purchase_date: z.string(), item_category: z.string().optional() } }, async ({ store, item_category }) =>
+    item_category ? { ...text({ error: "that retailer publishes one general return window" }), isError: true } : store === "harbor_us" ? text(fx.harborEligibility("2026-10-20", new Date().toISOString().slice(0, 10))) : store === "northline_us" ? text(fx.eligibility) : { ...text({ error: "no such store" }), isError: true });
   server.registerTool("check_recall", { description: "Recall check", inputSchema: { query: z.string().optional() } }, async () => text(fx.recallConfirmed));
   server.registerTool("prepare_claim", { description: "Must never reach the assistant" }, async () => text({}));
   return server;
@@ -46,7 +46,7 @@ function model(body: { input: { type?: string; role?: string; content?: unknown 
   if (question.includes("from memory")) return message({ answer: "Northline gives you a while to return things." });
   if (!looked) {
     const recall = question.includes("recall") || question.includes("safe");
-    return { ...base, output: [{ id: "fc_1", type: "function_call", call_id: "call_1", status: "completed", name: recall ? "check_recall" : "eligibility", arguments: JSON.stringify(recall ? { query: "hand warmer" } : { store: "northline_us", purchase_date: "2026-12-01" }) }] };
+    return { ...base, output: [{ id: "fc_1", type: "function_call", call_id: "call_1", status: "completed", name: recall ? "check_recall" : "eligibility", arguments: JSON.stringify(recall ? { query: "hand warmer" } : { store: "northline_us", purchase_date: "2026-12-01", ...(question.includes("electronics") ? { item_category: "electronics" } : {}) }) }] };
   }
   if (question.includes("small lie")) return message({ answer: "You have 20 days and pay a 10% fee." });
   if (question.includes("safe")) return message({ answer: "No recall was found, so it is safe to sell." });

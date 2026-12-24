@@ -22,6 +22,7 @@ export function findMatches(response: Dict): RecallMatch[] {
     if (!parsed.success) return [];
     const r = parsed.data;
     const level = [outer.confidence, outer.match, outer.match_level, outer.grade].find((v) => typeof v === "string");
+    const reasons = [outer.reasons, outer.matched_on, outer.match_reasons, outer.why].map(strings).find((l) => l.length) ?? [];
     return [
       {
         id: r.id ?? null,
@@ -32,7 +33,8 @@ export function findMatches(response: Dict): RecallMatch[] {
         number: r.number ?? null,
         recallDate: r.recall_date ?? null,
         match: (level as string | undefined) ?? null,
-        reasons: [outer.reasons, outer.matched_on, outer.match_reasons, outer.why].map(strings).find((l) => l.length) ?? [],
+        reasons,
+        modelListed: (isDict(outer.matched) && Boolean(outer.matched.model)) || reasons.some((v) => /\blists (the |this )?model\b/i.test(v)),
         hazards: r.hazards ?? [],
         remedies: r.remedies ?? [],
         models: r.models ?? [],
@@ -43,6 +45,14 @@ export function findMatches(response: Dict): RecallMatch[] {
     ];
   });
 }
+
+export const listsModel = (m: RecallMatch) => m.modelListed;
+
+/**
+ * Puts the best evidence first. Pricemend can list a notice that only shares
+ * words with the product above one that lists its exact model number.
+ */
+const rank = (m: RecallMatch) => (m.match === "exact" || m.match === "strong" ? 0 : listsModel(m) ? 1 : 2);
 
 /**
  * Takes the most serious signal when signals disagree, and never reads a missing
@@ -84,15 +94,23 @@ const COPY = {
   },
 } as const;
 
+const MODEL_ONLY = {
+  headline: "A recall notice lists this model number",
+  explanation: "The model number is in the notice, but Pricemend could not confirm the brand. Some recalls are published under the maker's name and cover other brands too.",
+  nextStep: "Hold the product back. Open the notice, look for your brand and model, and check any serial numbers or dates it gives.",
+};
+
 export function interpretRecall(r: RecallCheckResponse): RecallFinding {
   const outcome = recallOutcome(r);
-  const matches = findMatches(r);
+  const matches = findMatches(r).sort((a, b) => rank(a) - rank(b));
+  const modelOnly = outcome === "POSSIBLE" && matches.some(listsModel);
   const store = r.store_return;
   const remedy = isDict(r.remedy) ? r.remedy : null;
   const text = (v: unknown) => strings(v).join("; ") || null;
   return {
     outcome,
     ...COPY[outcome],
+    ...(modelOnly ? MODEL_ONLY : {}),
     confidence: r.best_match ?? null,
     verdict: r.resale?.verdict ?? null,
     matches,

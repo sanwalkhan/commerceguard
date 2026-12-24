@@ -56,6 +56,8 @@ export type StockItemView = {
   others: Pick<RecallMatch, "title" | "recallDate" | "url">[];
   /** A possible match where no notice names the product's own brand. */
   otherBrand: boolean;
+  /** A possible match whose notice lists the exact model number. */
+  modelListed: boolean;
 };
 export type StockListView = {
   id: string;

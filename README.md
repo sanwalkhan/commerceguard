@@ -23,7 +23,7 @@ An independent project. Not affiliated with Pricemend.
 
 | | |
 | --- | --- |
-| Tested automatically | 134 unit and integration tests, 14 browser tests, against a local stand-in for Pricemend and OpenAI |
+| Tested automatically | 142 unit and integration tests, 14 browser tests, against a local stand-in for Pricemend and OpenAI |
 | Checked against live Pricemend | An earlier version passed `npm run verify:live` on 24 December 2026. Run it again: it now also checks return dates at a second store, membership, product lists, and recalls over MCP |
 | Not yet run live | The assistant with OpenAI, and duty into EU countries |
 

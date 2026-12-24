@@ -107,6 +107,9 @@ test("keeps a return open after the price match ends, whatever options are chose
     await expect(page.locator('[data-outcome="RETURN_OPEN"]')).toContainText("Worked out by CommerceGuard");
   }
   await expect(page.getByRole("listitem").filter({ hasText: "Electronics are 30 days and phones 14." })).toBeVisible();
+  await page.getByLabel("Category").fill("electronics");
+  await page.getByRole("button", { name: "Check eligibility" }).click();
+  await expect(page.getByRole("heading", { name: "This store has its own rule for electronics" })).toBeVisible();
 });
 
 test("tells confirmed, possible, absent and insufficient recalls apart", async ({ page }) => {
@@ -114,7 +117,7 @@ test("tells confirmed, possible, absent and insufficient recalls apart", async (
   const check = () => page.getByRole("button", { name: "Check for recalls" }).click();
   await page.getByLabel("Brand").fill("Emberline");
   await check();
-  await expect(page.getByText("Enter a barcode, a model number or a product name")).toBeVisible();
+  await expect(page.getByText("Enter a product name, a model number or a barcode")).toBeVisible();
   await page.getByLabel("Product name").fill("hand warmer");
   await check();
   await expect(page.locator('[data-outcome="POSSIBLE"]')).toBeVisible();

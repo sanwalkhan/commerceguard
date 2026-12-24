@@ -73,9 +73,28 @@ function returnWindow(r: EligibilityResponse, policy: RetailerResponse | null, m
  * a later one (Best Buy, 2026: Jan 31 against Jan 15). So for a member the
  * holiday date is safe to act on while open, and proves nothing once passed.
  */
-function memberHoliday(w: Window, policy: RetailerResponse | null, member: boolean): Window {
-  if (!member || w.kind !== "Seasonal extension" || (policy && policy.member_window_days == null)) return w;
-  return { ...w, answer: w.answer === "no" ? "unknown" : w.answer, basis: "This is the store's general holiday date. Paid members may have longer, so check the store's own terms." };
+const isMemberHoliday = (w: Window, policy: RetailerResponse | null, member: boolean) =>
+  member && w.kind === "Seasonal extension" && !(policy && policy.member_window_days == null);
+
+const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[A-Z0-9])/).map((s) => s.trim());
+
+/** The store's own sentence on what members get during the holidays, quoted and not interpreted. */
+const memberTerms = (texts: string[]) =>
+  texts.flatMap(sentences).find((s) => /\bmembers?\b/i.test(s) && /\bholiday|\bextended/i.test(s) && /\b20\d\d\b/.test(s)) ?? null;
+
+const SETS_A_WINDOW = /\b\d+[ -](?:day|week|month|year)|\bnon-?returnable|\bnot (?:be )?return|\b(?:can't|cannot|can not) be return|\bonly be exchanged|\bfinal sale\b/i;
+
+/**
+ * What the store says about the category the person typed, when it sets another
+ * window or rules a return out. "Most items" would be the wrong answer then.
+ */
+export function rulesForCategory(category: string | undefined, texts: string[]): string[] {
+  // The last word carries the meaning: "mobile phones" is about phones.
+  const nouns = (category ?? "").toLowerCase().split(/[,&/]|\band\b/).map((part) => part.match(/[\p{L}\p{N}]+/gu)?.at(-1) ?? "").filter((w) => w.length > 2);
+  if (!nouns.length) return [];
+  const forms = nouns.map((w) => (/(?:ies|[^aeiou]y)$/.test(w) ? `${w.replace(/(?:ies|y)$/, "")}(?:y|ies)` : `${w.replace(/(?<=ch|sh|x|ss)es$|(?<!s)s$/, "")}(?:s|es)?`));
+  const named = new RegExp(`(?<![\\p{L}\\p{N}])(?:${forms.join("|")})(?![\\p{L}\\p{N}])`, "iu");
+  return texts.flatMap(sentences).filter((s) => named.test(s) && SETS_A_WINDOW.test(s));
 }
 
 export function adjustmentAnswer(r: EligibilityResponse): Answer {
@@ -87,8 +106,8 @@ export function adjustmentAnswer(r: EligibilityResponse): Answer {
   return r.price_adjustment?.adjusts === true || r.remedy === "adjust" ? "yes" : "unknown";
 }
 
-function describe(r: EligibilityResponse, w: Window, canAdjust: Answer, adjustDeadline: string | null, exceptions: boolean) {
-  const until = w.deadline ? ` until ${formatDate(w.deadline)}` : "";
+function describe(r: EligibilityResponse, w: Window, canAdjust: Answer, adjustDeadline: string | null, exceptions: boolean, orLater: boolean) {
+  const until = w.deadline ? ` until ${orLater ? "at least " : ""}${formatDate(w.deadline)}` : "";
   if (r.applies === false) {
     return { outcome: "UNKNOWN", tone: "neutral", headline: "This policy doesn't cover the purchase as described", explanation: r.note ?? "Pricemend says the policy it holds does not apply. Check how it was bought, or ask the store." } as const;
   }
@@ -116,13 +135,22 @@ function describe(r: EligibilityResponse, w: Window, canAdjust: Answer, adjustDe
 export function interpretEligibility(r: EligibilityResponse, input: InvestigationInput, context: EligibilityContext = {}): EligibilityFinding {
   const policy = context.policy ?? null;
   const asOf = context.asOf ?? new Date().toISOString().slice(0, 10);
-  const window = memberHoliday(returnWindow(r, policy, input.member, asOf), policy, input.member);
+  const base = returnWindow(r, policy, input.member, asOf);
   const canAdjust = adjustmentAnswer(r);
   const pa = r.price_adjustment;
   const adjustDeadline = pa?.adjusts === false ? null : pa?.adjusts || r.remedy === "adjust" ? (r.deadline ?? null) : null;
   const confidence = r.source?.confidence ?? null;
   const holiday = r.holiday_extension;
   const exceptions = [...(policy?.exclusions ?? []), ...(policy?.notes ? [policy.notes] : [])];
+
+  const orLater = isMemberHoliday(base, policy, input.member);
+  const terms = orLater ? memberTerms(exceptions) : null;
+  const categoryRule = r.item_category || base.answer !== "yes" ? [] : rulesForCategory(input.category, exceptions);
+  const window: Window = categoryRule.length
+    ? { ...base, answer: "unknown", deadline: null, daysLeft: null, basis: null }
+    : orLater
+      ? { ...base, answer: base.answer === "no" ? "unknown" : base.answer, basis: `This is the store's general holiday date. Paid members may have longer, so check the store's own terms.${terms ? ` Pricemend's note on them: “${terms}”` : ""}` }
+      : base;
 
   const sources: Evidence[] = (r.source?.sources ?? []).map((url, i) =>
     evidence({ claim: "Return window, fees and conditions", quote: i === 0 ? (policy?.quote ?? null) : null, url, confidence, readOn: r.source?.reviewed ?? null }),
@@ -136,14 +164,21 @@ export function interpretEligibility(r: EligibilityResponse, input: Investigatio
   const hasCategories = Boolean(policy?.categories_available?.length);
   const assumptions = [
     hasCategories && !r.item_category && "This store has a window per category. Add the category for a firmer answer.",
-    input.category && !r.item_category && `The category “${input.category}” was not used: Pricemend holds no separate window for it at this store. Check the exceptions.`,
+    input.category && !r.item_category && !categoryRule.length && `The category “${input.category}” was not used: Pricemend holds no separate window for it at this store. Check the exceptions.`,
     !input.condition && "No condition was given. Opened or used items may be refused or charged a fee.",
     !input.member && policy?.member_window_days != null && `Paid members get ${plural(policy.member_window_days, "day")}${policy.member_tier ? ` (${policy.member_tier})` : ""}. This answer assumes you aren't one.`,
     input.member && policy && policy.member_window_days == null && "Pricemend holds no member window for this store, so the standard one was used.",
   ].filter((v): v is string => typeof v === "string");
 
   return {
-    ...describe(r, window, canAdjust, adjustDeadline, exceptions.length > 0),
+    ...(categoryRule.length
+      ? {
+          outcome: "UNKNOWN" as const,
+          tone: "caution" as const,
+          headline: `This store has its own rule for ${input.category!.toLowerCase()}`,
+          explanation: `${base.deadline ? `Most items can be returned until ${formatDate(base.deadline)}, but` : "Most items can be returned, but"} that date may not apply here. Read the rule below before you act.`,
+        }
+      : describe(r, window, canAdjust, adjustDeadline, exceptions.length > 0, orLater)),
     confidence,
     evidence: sources,
     retailer: r.name ?? r.store,
@@ -155,6 +190,8 @@ export function interpretEligibility(r: EligibilityResponse, input: Investigatio
     windowDays: window.days,
     windowKind: window.kind,
     basis: window.basis,
+    orLater,
+    categoryRule,
     adjustDeadline,
     exceptions,
     // The advice belongs to the recommended remedy, so it lapses with it.

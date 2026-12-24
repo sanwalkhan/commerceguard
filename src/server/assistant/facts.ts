@@ -32,15 +32,16 @@ export function factCards(runs: ToolRun[], today: string): FactCard[] {
     if (run.name === "eligibility") {
       const parsed = eligibilitySchema.safeParse(run.data);
       if (!parsed.success) continue;
-      const f = interpretEligibility(parsed.data, investigationInputSchema.parse({ member: Boolean(parsed.data.member_tier) }), { policy: stores.get(parsed.data.store) ?? null, asOf: today });
+      const f = interpretEligibility(parsed.data, investigationInputSchema.parse({ member: Boolean(parsed.data.member_tier), category: run.category?.slice(0, 80) }), { policy: stores.get(parsed.data.store) ?? null, asOf: today });
       cards.push({
         kind: "return",
         title: f.retailer,
         tone: f.tone,
         headline: f.headline,
         facts: [
-          { label: "Return", value: say(f.canReturn) },
-          { label: "Last day to return", value: formatDate(f.deadline) },
+          { label: "Return", value: f.categoryRule.length ? "Depends" : say(f.canReturn) },
+          { label: "Last day to return", value: f.deadline && f.orLater ? `At least ${formatDate(f.deadline)}` : formatDate(f.deadline) },
+          ...(f.categoryRule.length ? [{ label: "The store's rule", value: f.categoryRule.join(" ") }] : []),
           { label: "Price adjustment", value: say(f.canAdjust) },
           ...(f.adjustDeadline ? [{ label: "Last day to ask for it", value: formatDate(f.adjustDeadline) }] : []),
           ...f.fees.slice(0, 2),

@@ -41,6 +41,7 @@ function Item({ item, currency }: { item: StockItemView; currency: string }) {
       </div>
       {item.worse && <p className="mt-1.5"><Status tone="caution">New since the last check</Status></p>}
       {label && (item.outcome === "UNCLEAR" || item.outcome === "FAILED" || item.outcome === "INSUFFICIENT") && <p className="mt-1 text-sm text-ink-3">{label.text}</p>}
+      {item.modelListed && <><p className="mt-1.5"><Status tone="caution">Model number is in the notice</Status></p><p className="mt-0.5 text-sm text-ink-3">The brand wasn&apos;t confirmed. Hold it back until you&apos;ve checked.</p></>}
       {item.otherBrand && <p className="mt-1 text-sm text-ink-3">Weaker match: the notice names another brand. Some recalls are published under the maker&apos;s name, so check the model.</p>}
       {item.match && (
         <details className="mt-2 text-sm">
@@ -52,7 +53,7 @@ function Item({ item, currency }: { item: StockItemView; currency: string }) {
               { label: "Recall date", value: formatDate(item.match.recallDate) },
               { label: "Hazard", value: item.match.hazards.join(" ") || null },
               { label: "Remedy", value: item.match.remedies.join(" ") || null },
-              { label: "Why it matched", value: item.match.reasons.join("; ") || null },
+              { label: "Why it matched", value: item.match.reasons.join(" ") || null },
             ]}
           />
           {item.match.url && <a href={item.match.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block rounded-sm text-link underline underline-offset-2">Open the official notice<span className="sr-only"> (opens in a new tab)</span></a>}
@@ -77,7 +78,7 @@ export default async function StockListPage({ params }: { params: Promise<{ id: 
   const user = await requireUser();
   const list = await getStockList(user.id, (await params).id);
   if (!list) notFound();
-  const groups = GROUPS.map((name) => ({ name, items: STOCK_OUTCOMES.filter((o) => STOCK_LABELS[o].group === name).flatMap((o) => list.items.filter((i) => i.outcome === o)).sort((a, b) => Number(a.otherBrand) - Number(b.otherBrand)) })).filter((g) => g.items.length);
+  const groups = GROUPS.map((name) => ({ name, items: STOCK_OUTCOMES.filter((o) => STOCK_LABELS[o].group === name).flatMap((o) => list.items.filter((i) => i.outcome === o)).sort((a, b) => Number(b.modelListed) - Number(a.modelListed) || Number(a.otherBrand) - Number(b.otherBrand)) })).filter((g) => g.items.length);
   const risk = stockValue(list.items.filter((i) => i.outcome === "CONFIRMED" || i.outcome === "POSSIBLE"));
 
   return (

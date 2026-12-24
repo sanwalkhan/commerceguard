@@ -143,16 +143,21 @@ function EligibilityBody({ f, fetchedAt }: { f: EligibilityFinding; fetchedAt: s
       {passed && <p className="mx-5 mb-4 flex gap-2 text-sm text-caution sm:mx-6"><ToneIcon tone="caution" className="mt-0.5" /> This deadline has passed since the check was made. Run it again.</p>}
       <KeyFigures
         items={[
-          { label: "Return", value: <AnswerValue value={f.canReturn} /> },
-          { label: "Last day to return", value: formatDate(f.deadline) ?? "Not stated", note: [f.windowKind, f.daysLeft !== null && f.daysLeft >= 0 ? `${plural(f.daysLeft, "day")} left on ${formatDate(fetchedAt)}` : null].filter(Boolean).join(", ") },
+          { label: "Return", value: f.categoryRule.length ? "Depends" : <AnswerValue value={f.canReturn} /> },
+          { label: "Last day to return", value: formatDate(f.deadline) ? `${f.orLater ? "At least " : ""}${formatDate(f.deadline)}` : f.categoryRule.length ? "See the rule below" : "Not stated", note: [f.categoryRule.length ? null : f.windowKind, f.daysLeft !== null && f.daysLeft >= 0 ? `${plural(f.daysLeft, "day")} left on ${formatDate(fetchedAt)}` : null].filter(Boolean).join(", ") },
           { label: "Price adjustment", value: <AnswerValue value={f.canAdjust} /> },
           ...(f.canAdjust !== "no" || f.adjustDeadline ? [{ label: "Last day to ask for it", value: formatDate(f.adjustDeadline) ?? "Not stated" }] : []),
         ]}
       />
+      {f.categoryRule.length > 0 && (
+        <Section title="The rule for this category">
+          <ul className="max-w-[75ch] list-disc space-y-1.5 pl-5 [overflow-wrap:anywhere] marker:text-ink-3">{f.categoryRule.map((s, i) => <li key={i}>{s}</li>)}</ul>
+        </Section>
+      )}
       {f.basis && <Section title="How this date was worked out"><p>{f.basis}</p></Section>}
       {f.exceptions.length > 0 && (
         <Section title="Exceptions to check first">
-          <ul className="max-w-[75ch] list-disc space-y-1.5 pl-5 marker:text-ink-3">{f.exceptions.map((e, i) => <li key={i}>{e}</li>)}</ul>
+          <ul className="max-w-[75ch] list-disc space-y-1.5 pl-5 [overflow-wrap:anywhere] marker:text-ink-3">{f.exceptions.map((e, i) => <li key={i}>{e}</li>)}</ul>
         </Section>
       )}
       {f.recommended && (
@@ -178,7 +183,7 @@ function EligibilityBody({ f, fetchedAt }: { f: EligibilityFinding; fetchedAt: s
   );
 }
 
-const MATCH: Record<string, string> = { exact: "Exact, by barcode", strong: "Strong, by brand and model", possible: "Possible, by wording only" };
+const MATCH: Record<string, string> = { exact: "Exact, by barcode", strong: "Strong, by brand and model", possible: "Possible" };
 
 function RecallBody({ f }: { f: RecallFinding }) {
   return (
@@ -205,7 +210,7 @@ function RecallBody({ f }: { f: RecallFinding }) {
               { label: "Remedy", value: m.remedies.join(" ") || null },
               ...(m.contact ? [{ label: "Contact", value: m.contact }] : []),
               ...(m.match && f.matches.length > 1 ? [{ label: "Match", value: MATCH[m.match] ?? humanize(m.match) }] : []),
-              ...(m.reasons.length ? [{ label: "Why it matched", value: m.reasons.join("; ") }] : []),
+              ...(m.reasons.length ? [{ label: "Why it matched", value: m.reasons.join(" ") }] : []),
             ]}
           />
         </Section>

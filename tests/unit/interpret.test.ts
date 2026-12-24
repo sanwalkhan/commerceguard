@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { investigationInputSchema } from "@/lib/input";
 import { interpretDuty } from "@/server/interpret/duty";
-import { interpretEligibility } from "@/server/interpret/eligibility";
+import { interpretEligibility, rulesForCategory } from "@/server/interpret/eligibility";
 import { interpretPolicy } from "@/server/interpret/policy";
 import { findMatches, interpretRecall } from "@/server/interpret/recall";
 import { dutySchema, eligibilitySchema, recallCheckSchema, retailerSchema } from "@/server/pricemend/schemas";
@@ -79,11 +79,30 @@ describe("return window against price-match window", () => {
   it("warns a member that the general holiday date may not be their last day", () => {
     const policy = retailerSchema.parse(fx.retailer);
     const holiday = (over: object, member: boolean) => interpretEligibility(eligibilitySchema.parse({ ...fx.eligibility, ...over }), input({ member }), { policy, asOf: "2026-12-25" });
-    expect(holiday({}, true)).toMatchObject({ canReturn: "yes", windowKind: "Seasonal extension", basis: expect.stringContaining("Paid members may have longer") });
+    expect(holiday({}, true)).toMatchObject({ canReturn: "yes", windowKind: "Seasonal extension", basis: expect.stringContaining("Paid members may have longer"), orLater: true });
+    expect(holiday({}, true).headline).toMatch(/until at least Jan 20, 2027/);
+    const noted = retailerSchema.parse({ ...fx.retailer, notes: "Keep the box. Holiday purchases go back until 20 Jan 2027 (members: 5 Feb 2027). Fees apply." });
+    expect(interpretEligibility(eligibilitySchema.parse(fx.eligibility), input({ member: true }), { policy: noted, asOf: "2026-12-25" }).basis).toContain("“Holiday purchases go back until 20 Jan 2027 (members: 5 Feb 2027).”");
     expect(holiday({}, false).basis).toBeNull();
     const passed = { eligible: false, expired: true };
     expect(holiday(passed, true)).toMatchObject({ canReturn: "unknown", outcome: "UNKNOWN" });
     expect(holiday(passed, false)).toMatchObject({ canReturn: "no", outcome: "WINDOW_CLOSED" });
+  });
+  it("does not give the general date for a category the store treats differently", () => {
+    const at = (category?: string) => interpretEligibility(eligibilitySchema.parse(fx.harborEligibility("2026-10-20", "2026-12-24")), input({ category }), { policy: retailerSchema.parse(fx.harbor), asOf: "2026-12-24" });
+    expect(at("electronics")).toMatchObject({ outcome: "UNKNOWN", tone: "caution", canReturn: "unknown", deadline: null, categoryRule: ["Electronics are 30 days and phones 14."] });
+    expect(at("electronics").headline).toBe("This store has its own rule for electronics");
+    expect(at("mobile phone").categoryRule).toHaveLength(1);
+    expect(at("towels")).toMatchObject({ outcome: "RETURN_OPEN", deadline: "2027-01-18", categoryRule: [] });
+    expect(at()).toMatchObject({ outcome: "RETURN_OPEN", categoryRule: [] });
+  });
+  it("matches a category in either number, and only where a window or refusal is stated", () => {
+    const notes = ["15% fee on digital cameras.", "Batteries are non-returnable once opened.", "The 90 day window starts at delivery.", "Watches: 14 days."];
+    expect(rulesForCategory("camera", notes)).toEqual([]);
+    expect(rulesForCategory("battery", notes)).toEqual([notes[1]]);
+    expect(rulesForCategory("smart watch", notes)).toEqual([notes[3]]);
+    expect(rulesForCategory("window air conditioner", notes)).toEqual([]);
+    expect(rulesForCategory("tv", notes)).toEqual([]);
   });
   it("does not call a member's date seasonal", () => {
     const f = interpretEligibility(eligibilitySchema.parse(fx.memberEligibility), input({ member: true }), { policy: retailerSchema.parse(fx.retailer), asOf: "2026-12-25" });

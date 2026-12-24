@@ -131,7 +131,8 @@ function toView(list: Stored): StockListView {
         worse: outcome !== null && i.previousOutcome !== null && (RANK[outcome] ?? -1) > (RANK[i.previousOutcome] ?? 9),
         match: m && outcome !== "NONE_FOUND" ? { title: m.title, agency: m.agency, recallDate: m.recallDate, hazards: m.hazards, remedies: m.remedies, url: m.url, reasons: m.reasons } : null,
         others: finding && outcome !== "NONE_FOUND" ? finding.others.map((o) => ({ title: o.title, recallDate: o.recallDate, url: o.url })) : [],
-        otherBrand: outcome === "POSSIBLE" && Boolean(m) && namesOtherBrand(i.brand, [m!, ...finding!.others]),
+        modelListed: finding?.modelListed ?? false,
+        otherBrand: outcome === "POSSIBLE" && Boolean(m) && !finding!.modelListed && namesOtherBrand(i.brand, [m!, ...finding!.others]),
       };
     }),
   };

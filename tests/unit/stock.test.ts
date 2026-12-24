@@ -77,6 +77,15 @@ describe("choosing what to show for a product", () => {
     expect(f.match?.title).toBe("Coldbox Expands Recall of Coolers");
     expect(f.others.map((o) => o.title)).toEqual(["Coldbox Recalls Coolers"]);
   });
+  it("puts a notice that lists the exact model above one that only shares words", () => {
+    const f = answer(notice("Brill Recalls Window Coolers", ["Product words match: window."]), notice("Maker Recalls Window Coolers", ["The notice lists model EB100, but the brand was not confirmed."]));
+    expect(f).toMatchObject({ outcome: "POSSIBLE", modelListed: true, match: { title: "Maker Recalls Window Coolers" } });
+    expect(answer(notice("Brill Recalls Window Coolers", ["Product words match: window."])).modelListed).toBe(false);
+  });
+  it("trusts Pricemend's own model signal as well as its wording", () => {
+    expect(answer({ ...notice("Maker Recalls Window Coolers"), matched: { model: "EB100" } }).modelListed).toBe(true);
+    expect(answer({ ...notice("Maker Recalls Window Coolers"), matched: { brand: true, product_words: ["window"] } }).modelListed).toBe(false);
+  });
   it("marks a match weaker only when no notice names the brand", () => {
     expect(other("Emberline", notice("Brill Recalls Coffee Makers"))).toBe(true);
     expect(other("Emberline", notice("Brill Recalls Coffee Makers"), notice("Emberline Recalls Kettles"))).toBe(false);

@@ -40,6 +40,10 @@ export type EligibilityFinding = Finding & {
   windowKind: string | null;
   /** How the return date was reached, when it is not a date Pricemend sent. */
   basis: string | null;
+  /** The date is safe to act on, but the real last day may be later. */
+  orLater: boolean;
+  /** The store's own words about the category typed, when it sets a different window. */
+  categoryRule: string[];
   /** Last day to ask for a price adjustment. */
   adjustDeadline: string | null;
   /** The store's own exceptions, which can shorten or remove the window. */
@@ -63,6 +67,8 @@ export type RecallMatch = {
   recallDate: string | null;
   match: string | null;
   reasons: string[];
+  /** The notice lists the product's own model number. */
+  modelListed: boolean;
   hazards: string[];
   remedies: string[];
   models: string[];
