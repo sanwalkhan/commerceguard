@@ -52,6 +52,10 @@ export type StockItemView = {
   /** Set when a re-check gave a more serious answer than the check before. */
   worse: boolean;
   match: Pick<RecallMatch, "title" | "agency" | "recallDate" | "hazards" | "remedies" | "url" | "reasons"> | null;
+  /** Every other notice returned. The right one is not always first. */
+  others: Pick<RecallMatch, "title" | "recallDate" | "url">[];
+  /** A possible match where no notice names the product's own brand. */
+  otherBrand: boolean;
 };
 export type StockListView = {
   id: string;

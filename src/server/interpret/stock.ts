@@ -39,9 +39,19 @@ export function readBatch(response: unknown, sent: number): (RecallCheckResponse
   return list.map(readOne);
 }
 
-export function stockFinding(raw: unknown): { outcome: StockOutcome; match: RecallMatch | null } {
+export function stockFinding(raw: unknown): { outcome: StockOutcome; match: RecallMatch | null; others: RecallMatch[] } {
   const parsed = recallCheckSchema.safeParse(raw);
-  if (!parsed.success) return { outcome: "FAILED", match: null };
+  if (!parsed.success) return { outcome: "FAILED", match: null, others: [] };
   const f = interpretRecall(parsed.data);
-  return { outcome: f.outcome, match: f.matches[0] ?? null };
+  return { outcome: f.outcome, match: f.matches[0] ?? null, others: f.matches.slice(1) };
+}
+
+/**
+ * True when no notice names the product's brand. That makes the match weaker, but
+ * it is never dropped: some recalls are published under the maker's name only.
+ */
+export function namesOtherBrand(brand: string | null, matches: RecallMatch[]): boolean {
+  const plain = (v: string) => ` ${v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  if (!brand || plain(brand).trim() === "" || !matches.length) return false;
+  return !matches.some((m) => m.reasons.some((r) => /\bbrand matches\b/i.test(r)) || [m.title, m.product, ...m.firms].some((v) => v && plain(v).includes(plain(brand))));
 }

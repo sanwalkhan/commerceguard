@@ -41,9 +41,10 @@ function Item({ item, currency }: { item: StockItemView; currency: string }) {
       </div>
       {item.worse && <p className="mt-1.5"><Status tone="caution">New since the last check</Status></p>}
       {label && (item.outcome === "UNCLEAR" || item.outcome === "FAILED" || item.outcome === "INSUFFICIENT") && <p className="mt-1 text-sm text-ink-3">{label.text}</p>}
+      {item.otherBrand && <p className="mt-1 text-sm text-ink-3">Weaker match: the notice names another brand. Some recalls are published under the maker&apos;s name, so check the model.</p>}
       {item.match && (
         <details className="mt-2 text-sm">
-          <summary className="w-fit rounded-sm text-ink-2 hover:text-ink">{item.match.title ?? "Recall notice"}</summary>
+          <summary className="w-fit rounded-sm text-ink-2 hover:text-ink">{item.match.title ?? "Recall notice"}{item.others.length > 0 && ` (and ${plural(item.others.length, "more notice")})`}</summary>
           <Facts
             className="mt-2"
             items={[
@@ -55,6 +56,17 @@ function Item({ item, currency }: { item: StockItemView; currency: string }) {
             ]}
           />
           {item.match.url && <a href={item.match.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block rounded-sm text-link underline underline-offset-2">Open the official notice<span className="sr-only"> (opens in a new tab)</span></a>}
+          {item.others.length > 0 && (
+            <div className="mt-3">
+              <p className="text-ink-3">Also check</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 marker:text-ink-3">
+                {item.others.map((o, n) => {
+                  const text = `${o.title ?? "Recall notice"}${o.recallDate ? `, ${formatDate(o.recallDate)}` : ""}`;
+                  return <li key={n}>{o.url ? <a href={o.url} target="_blank" rel="noopener noreferrer" className="rounded-sm text-link underline underline-offset-2">{text}<span className="sr-only"> (opens in a new tab)</span></a> : text}</li>;
+                })}
+              </ul>
+            </div>
+          )}
         </details>
       )}
     </li>
@@ -65,7 +77,7 @@ export default async function StockListPage({ params }: { params: Promise<{ id: 
   const user = await requireUser();
   const list = await getStockList(user.id, (await params).id);
   if (!list) notFound();
-  const groups = GROUPS.map((name) => ({ name, items: STOCK_OUTCOMES.filter((o) => STOCK_LABELS[o].group === name).flatMap((o) => list.items.filter((i) => i.outcome === o)) })).filter((g) => g.items.length);
+  const groups = GROUPS.map((name) => ({ name, items: STOCK_OUTCOMES.filter((o) => STOCK_LABELS[o].group === name).flatMap((o) => list.items.filter((i) => i.outcome === o)).sort((a, b) => Number(a.otherBrand) - Number(b.otherBrand)) })).filter((g) => g.items.length);
   const risk = stockValue(list.items.filter((i) => i.outcome === "CONFIRMED" || i.outcome === "POSSIBLE"));
 
   return (

@@ -13,6 +13,15 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+/** Opens a page and waits until its fields respond. Before that, a chosen file or typed text goes unnoticed. */
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await page.waitForFunction(() => {
+    const fields = [...document.querySelectorAll("main button, main input, main select, main textarea")];
+    return fields.every((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$")));
+  });
+}
+
 async function pickStore(page: Page) {
   await page.getByRole("combobox", { name: "Store", exact: true }).fill("northline");
   await page.getByRole("option", { name: /Northline United States/ }).click();
@@ -20,15 +29,15 @@ async function pickStore(page: Page) {
 }
 
 test("starts empty, without invented numbers", async ({ page }) => {
-  await page.goto("/");
+  await open(page, "/");
   await expect(page.getByRole("heading", { name: "Start with your products" })).toBeVisible();
   await expect(page.getByText("Not live data")).toBeVisible();
-  await page.goto("/usage");
+  await open(page, "/usage");
   await expect(page.getByRole("heading", { name: "No calls yet" })).toBeVisible();
 });
 
 test("runs an investigation and shows the evidence", async ({ page }) => {
-  await page.goto("/investigations/new");
+  await open(page, "/investigations/new");
   await pickStore(page);
   await page.getByLabel("Purchase date").fill("2026-12-01");
   await page.getByLabel("Product name").fill("Hand warmer");
@@ -56,7 +65,7 @@ test("runs an investigation and shows the evidence", async ({ page }) => {
 });
 
 test("checks a whole product list", async ({ page }) => {
-  await page.goto("/stock");
+  await open(page, "/stock");
   await page.getByLabel("Choose a CSV file").setInputFiles({ name: "december.csv", mimeType: "text/csv", buffer: Buffer.from("Product name,Brand,Model,Barcode,Quantity,Cost,Selling price\nHand warmer,Emberline,HW-10,12914601040,12,40,65\nHeated warmer,Brill,,,3,10,20\nKettle,Brill,K1,,5,20,35\nBad row,,,1.2E+11,1,1,1\n") });
   await expect(page.getByText("3 products ready")).toBeVisible();
   await expect(page.getByText("Row 5: the barcode was shortened")).toBeVisible();
@@ -73,7 +82,7 @@ test("checks a whole product list", async ({ page }) => {
 });
 
 test("checks return eligibility", async ({ page }) => {
-  await page.goto("/returns");
+  await open(page, "/returns");
   await page.getByRole("button", { name: "Check eligibility" }).click();
   await expect(page.getByText("Choose a store from the list")).toBeVisible();
   await pickStore(page);
@@ -85,9 +94,9 @@ test("checks return eligibility", async ({ page }) => {
 
 test("keeps a return open after the price match ends, whatever options are chosen", async ({ page }) => {
   const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
-  await page.goto("/returns");
+  await open(page, "/returns");
   for (const condition of await page.locator("#condition option").evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value))) {
-    await page.goto("/returns");
+    await open(page, "/returns");
     await page.getByRole("combobox", { name: "Store", exact: true }).fill("harbor");
     await page.getByRole("option", { name: /Harbor/ }).click();
     await page.getByLabel("Purchase date").fill(day(60));
@@ -101,7 +110,7 @@ test("keeps a return open after the price match ends, whatever options are chose
 });
 
 test("tells confirmed, possible, absent and insufficient recalls apart", async ({ page }) => {
-  await page.goto("/recalls");
+  await open(page, "/recalls");
   const check = () => page.getByRole("button", { name: "Check for recalls" }).click();
   await page.getByLabel("Brand").fill("Emberline");
   await check();
@@ -119,7 +128,7 @@ test("tells confirmed, possible, absent and insufficient recalls apart", async (
 });
 
 test("shows UK duty and VAT in pounds, and flags it as provisional", async ({ page }) => {
-  await page.goto("/duty");
+  await open(page, "/duty");
   await page.getByLabel("Tariff code (HTS)").fill("610910");
   await page.getByLabel("Importing into").selectOption("GB");
   await page.getByLabel("Customs value (GBP)").fill("10000");
@@ -130,14 +139,14 @@ test("shows UK duty and VAT in pounds, and flags it as provisional", async ({ pa
 });
 
 test("explains a failed check", async ({ page }) => {
-  await page.goto("/recalls");
+  await open(page, "/recalls");
   await page.getByLabel("Product name").fill("quota");
   await page.getByRole("button", { name: "Check for recalls" }).click();
   await expect(page.locator('[data-outcome="FAILED"]')).toContainText("Monthly limit reached.");
 });
 
 test("asks the assistant, and holds back figures it can't support", async ({ page }) => {
-  await page.goto("/assistant");
+  await open(page, "/assistant");
   await page.getByLabel("Your question").fill("Can I return a camera to Northline?");
   await page.keyboard.press("Enter");
   const answers = page.getByRole("article", { name: "Assistant answer" });
@@ -151,7 +160,7 @@ test("asks the assistant, and holds back figures it can't support", async ({ pag
 });
 
 test("finds, reopens and deletes a record in history", async ({ page }) => {
-  await page.goto("/investigations");
+  await open(page, "/investigations");
   await page.getByRole("searchbox", { name: "Search history" }).fill("kettle");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "No recall found" })).toHaveCount(1);
@@ -166,9 +175,9 @@ test("finds, reopens and deletes a record in history", async ({ page }) => {
 });
 
 test("overview and usage count what really happened", async ({ page }) => {
-  await page.goto("/");
+  await open(page, "/");
   await expect(page.getByText("Matches a recall").first()).toBeVisible();
-  await page.goto("/usage");
+  await open(page, "/usage");
   await expect(page.getByRole("cell", { name: "POST /v1/recalls/check", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Test connections" }).click();
   await expect(page.getByText("Key accepted")).toBeVisible();
@@ -178,7 +187,7 @@ test("overview and usage count what really happened", async ({ page }) => {
 test("works on a phone without sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
   for (const path of ["/", "/stock", "/investigations/new", "/returns", "/duty", "/assistant", "/investigations", "/usage", "/settings"]) {
-    await page.goto(path);
+    await open(page, path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }
@@ -188,10 +197,10 @@ test("works on a phone without sideways scrolling", async ({ page }) => {
 });
 
 test("clears stored Pricemend data on request", async ({ page }) => {
-  await page.goto("/settings");
+  await open(page, "/settings");
   await page.getByRole("button", { name: "Clear Pricemend data" }).click();
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(page.getByRole("button", { name: "Clear Pricemend data" })).toBeVisible();
-  await page.goto("/investigations");
+  await open(page, "/investigations");
   await expect(page.getByText("Recalls cleared").first()).toBeVisible();
 });

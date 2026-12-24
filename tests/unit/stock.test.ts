@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_ROWS, parseTable, readStock, stockValue, TEMPLATE } from "@/lib/stock";
-import { readBatch, stockFinding } from "@/server/interpret/stock";
+import { namesOtherBrand, readBatch, stockFinding } from "@/server/interpret/stock";
 import * as fx from "../fixtures/pricemend";
 
 describe("reading a product list", () => {
@@ -61,5 +61,28 @@ describe("matching a batch answer to products", () => {
   });
   it("marks one unreadable result as failed, not as clear", () => {
     expect(outcomes({ results: [{ error: "x" }, bad] }, 2)).toEqual(["FAILED", "CONFIRMED"]);
+  });
+});
+
+describe("choosing what to show for a product", () => {
+  const notice = (title: string, reasons: string[] = [], firms: string[] = []) => ({ title, recall_date: "2025-05-08", source: "cpsc", confidence: "possible", reasons, firms });
+  const answer = (...recalls: object[]) => stockFinding({ recalled: true, best_match: "possible", resale: { verdict: "verify" }, recalls });
+  const other = (brand: string | null, ...recalls: object[]) => {
+    const f = answer(...recalls);
+    return namesOtherBrand(brand, [f.match!, ...f.others]);
+  };
+
+  it("keeps every notice, since the right one can come second", () => {
+    const f = answer(notice("Coldbox Expands Recall of Coolers"), notice("Coldbox Recalls Coolers"));
+    expect(f.match?.title).toBe("Coldbox Expands Recall of Coolers");
+    expect(f.others.map((o) => o.title)).toEqual(["Coldbox Recalls Coolers"]);
+  });
+  it("marks a match weaker only when no notice names the brand", () => {
+    expect(other("Emberline", notice("Brill Recalls Coffee Makers"))).toBe(true);
+    expect(other("Emberline", notice("Brill Recalls Coffee Makers"), notice("Emberline Recalls Kettles"))).toBe(false);
+    expect(other("Emberline", notice("Coffee Makers Recalled", [], ["Emberline Inc."]))).toBe(false);
+    expect(other("Emberline", notice("Coffee Makers Recalled", ["The brand matches."]))).toBe(false);
+    expect(other("Ember", notice("Emberline Recalls Kettles"))).toBe(true);
+    expect(other(null, notice("Brill Recalls Coffee Makers"))).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { canCheck, type createStockSchema, type StockItemView, type StockListView, type StockOutcome } from "@/lib/stock";
 import { db } from "../db";
 import { AppError, toAppError } from "../errors";
-import { readBatch, stockFinding } from "../interpret/stock";
+import { namesOtherBrand, readBatch, stockFinding } from "../interpret/stock";
 import { log } from "../logger";
 import type { RecallQuery } from "../pricemend/client";
 import { isExpired } from "./retention";
@@ -130,6 +130,8 @@ function toView(list: Stored): StockListView {
         outcome,
         worse: outcome !== null && i.previousOutcome !== null && (RANK[outcome] ?? -1) > (RANK[i.previousOutcome] ?? 9),
         match: m && outcome !== "NONE_FOUND" ? { title: m.title, agency: m.agency, recallDate: m.recallDate, hazards: m.hazards, remedies: m.remedies, url: m.url, reasons: m.reasons } : null,
+        others: finding && outcome !== "NONE_FOUND" ? finding.others.map((o) => ({ title: o.title, recallDate: o.recallDate, url: o.url })) : [],
+        otherBrand: outcome === "POSSIBLE" && Boolean(m) && namesOtherBrand(i.brand, [m!, ...finding!.others]),
       };
     }),
   };
