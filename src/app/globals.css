@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Reserved for a source's own words. Our wording is never set in serif. */
+  --font-quote: "Source Serif 4 Variable", ui-serif, Georgia, serif;
+
+  --color-canvas: #0b1526;
+  --color-rail: #091120;
+  --color-panel: #101d33;
+  --color-raised: #172743;
+  --color-line: #21324f;
+  --color-line-strong: #3a5078;
+  --color-ink: #e8eef8;
+  --color-ink-2: #b6c3d9;
+  --color-ink-3: #8c9dba;
+  --color-link: #8db4ff;
+  --color-series: #5b8def;
+
+  --color-good: #58c394;
+  --color-caution: #e6ab4c;
+  --color-critical: #f0816f;
+  --color-critical-mark: #e0604c;
+}
+
+@layer base {
+  * { border-color: var(--color-line); }
+  html { color-scheme: dark; }
+  body { @apply bg-canvas font-sans text-[0.9375rem] leading-normal text-ink antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  a, button, input, select, textarea, summary, [tabindex] { @apply outline-none; }
+  :focus-visible { outline: 2px solid var(--color-link) !important; outline-offset: 2px; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

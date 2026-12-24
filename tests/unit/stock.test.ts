@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { MAX_ROWS, parseTable, readStock, stockValue, TEMPLATE } from "@/lib/stock";
+import { readBatch, stockFinding } from "@/server/interpret/stock";
+import * as fx from "../fixtures/pricemend";
+
+describe("reading a product list", () => {
+  it("handles quotes, line endings, tabs, semicolons and a byte order mark", () => {
+    expect(parseTable('\uFEFFName,Brand\r\n"Lamp, ""large""\nblue",Acme\r\n\r\n')).toEqual([["Name", "Brand"], ['Lamp, "large"\nblue', "Acme"]]);
+    expect(parseTable("Name\tQty\nLamp\t2")).toEqual([["Name", "Qty"], ["Lamp", "2"]]);
+    expect(parseTable("Name;Cost\nLamp;2,50")).toEqual([["Name", "Cost"], ["Lamp", "2,50"]]);
+  });
+
+  it("finds columns by common names, in any order", () => {
+    const { rows, problems } = readStock("QTY,Selling Price,Item Name,Cost Price,UPC\n3,$19.99,Lamp,\"1,250.50\",4006381333931\n");
+    expect(problems).toEqual([]);
+    expect(rows).toEqual([{ quantity: 3, unitPrice: 19.99, name: "Lamp", unitCost: 1250.5, upc: "4006381333931" }]);
+  });
+
+  it("restores a lost leading zero, and refuses a barcode a spreadsheet has shortened", () => {
+    const { rows, problems, notes } = readStock("Name,Barcode\nWarmer,12914601040\nLamp,1.2914E+10\n");
+    expect(rows.map((r) => r.upc)).toEqual(["012914601040"]);
+    expect(notes[0]).toMatch(/leading zero/);
+    expect(problems[0]).toMatch(/Row 3: the barcode was shortened/);
+  });
+
+  it("keeps good rows when others are wrong, and says which", () => {
+    const { rows, problems } = readStock("Name,Quantity\nLamp,2\nChair,-1\nDesk,1.5\n");
+    expect(rows).toHaveLength(1);
+    expect(problems.map((p) => p.slice(0, 5))).toEqual(["Row 3", "Row 4"]);
+  });
+
+  it("explains an empty, headless, bare or oversized list", () => {
+    expect(readStock("").problems[0]).toMatch(/empty/);
+    expect(readStock("Lamp,2\nChair,3").problems[0]).toMatch(/column names/);
+    expect(readStock(TEMPLATE).problems[0]).toMatch(/no products/);
+    const big = readStock(`Name\n${"Lamp\n".repeat(MAX_ROWS + 5)}`);
+    expect(big.rows).toHaveLength(MAX_ROWS);
+    expect(big.problems[0]).toMatch(/first 100 of 105/);
+  });
+
+  it("adds up money exactly and says what it left out", () => {
+    expect(stockValue([{ quantity: 3, unitCost: 0.1 }, { quantity: 1, unitCost: 0.2 }, { quantity: null, unitCost: 5 }])).toEqual({ value: 0.5, missing: 1 });
+  });
+});
+
+describe("matching a batch answer to products", () => {
+  const { recallConfirmed: bad, recallNone: none } = fx;
+  const outcomes = (r: unknown, n: number) => readBatch(r, n)?.map((x) => stockFinding(x).outcome);
+
+  it("reads the shapes a batch could plausibly take", () => {
+    for (const shape of [[none, bad], { results: [none, bad] }, { count: 2, items: [{ result: none }, { result: bad }] }]) expect(outcomes(shape, 2)).toEqual(["NONE_FOUND", "CONFIRMED"]);
+  });
+  it("follows index numbers when they are given, from 0 or 1", () => {
+    expect(outcomes({ results: [{ index: 1, ...bad }, { index: 0, ...none }] }, 2)).toEqual(["NONE_FOUND", "CONFIRMED"]);
+    expect(outcomes({ results: [{ index: 2, ...bad }, { index: 1, ...none }] }, 2)).toEqual(["NONE_FOUND", "CONFIRMED"]);
+  });
+  it("refuses an answer it cannot line up", () => {
+    expect(readBatch({ results: [bad] }, 2)).toBeNull();
+    expect(readBatch({ results: [{ index: 0, ...bad }, { index: 0, ...none }] }, 2)).toBeNull();
+    expect(readBatch({ ok: true }, 1)).toBeNull();
+  });
+  it("marks one unreadable result as failed, not as clear", () => {
+    expect(outcomes({ results: [{ error: "x" }, bad] }, 2)).toEqual(["FAILED", "CONFIRMED"]);
+  });
+});

@@ -1,0 +1,118 @@
+import { formatDate, humanize, safeUrl } from "@/lib/format";
+import type { RecallFinding, RecallMatch } from "@/lib/views";
+import { recallEntrySchema, type RecallCheckResponse } from "../pricemend/schemas";
+import { evidence, fact, strings } from "./shared";
+
+type Dict = Record<string, unknown>;
+const isDict = (v: unknown): v is Dict => typeof v === "object" && v !== null && !Array.isArray(v);
+const looksLikeRecall = (v: unknown): v is Dict =>
+  isDict(v) && ("recall_date" in v || "hazards" in v || ("number" in v && "source" in v) || isDict(v.recall));
+
+/**
+ * The list is called `recalls` today, but Pricemend does not document that, so
+ * fall back to finding it by its contents.
+ */
+export function findMatches(response: Dict): RecallMatch[] {
+  const lists = ["recalls", "matches", "results", ...Object.keys(response)];
+  const key = lists.find((k) => Array.isArray(response[k]) && (response[k] as unknown[]).some(looksLikeRecall));
+  if (!key) return [];
+  return (response[key] as unknown[]).filter(looksLikeRecall).flatMap((outer) => {
+    const merged = isDict(outer.recall) ? { ...outer, ...outer.recall } : outer;
+    const parsed = recallEntrySchema.safeParse(merged);
+    if (!parsed.success) return [];
+    const r = parsed.data;
+    const level = [outer.confidence, outer.match, outer.match_level, outer.grade].find((v) => typeof v === "string");
+    return [
+      {
+        id: r.id ?? null,
+        title: r.title ?? null,
+        product: r.product ?? null,
+        firms: r.firms ?? [],
+        agency: r.source_name ?? r.source ?? null,
+        number: r.number ?? null,
+        recallDate: r.recall_date ?? null,
+        match: (level as string | undefined) ?? null,
+        reasons: [outer.reasons, outer.matched_on, outer.match_reasons, outer.why].map(strings).find((l) => l.length) ?? [],
+        hazards: r.hazards ?? [],
+        remedies: r.remedies ?? [],
+        models: r.models ?? [],
+        soldAt: r.sold_at ?? [],
+        contact: r.consumer_contact ?? null,
+        url: safeUrl(r.url) ?? safeUrl(r.page),
+      },
+    ];
+  });
+}
+
+/**
+ * Takes the most serious signal when signals disagree, and never reads a missing
+ * signal as good news.
+ */
+export function recallOutcome(r: RecallCheckResponse): RecallFinding["outcome"] {
+  const verdict = r.resale?.verdict;
+  const match = r.best_match;
+  if (verdict === "do_not_sell" || match === "exact" || match === "strong") return "CONFIRMED";
+  if (verdict === "verify" || match === "possible" || r.recalled === true) return "POSSIBLE";
+  if (verdict === "no_recall_found" || (r.recalled === false && !match)) return "NONE_FOUND";
+  return "UNCLEAR";
+}
+
+const COPY = {
+  CONFIRMED: {
+    tone: "critical",
+    headline: "This product matches a recall",
+    explanation: "A barcode, or the brand and model together, match a recall notice.",
+    nextStep: "Stop selling or using it. Open the official notice, confirm the affected units, and follow the remedy.",
+  },
+  POSSIBLE: {
+    tone: "caution",
+    headline: "Possible recall match, not confirmed",
+    explanation: "Some of the details match a recall, but not enough to say it is this product.",
+    nextStep: "Compare the label, model and date codes with the official notice before you list, sell or use it.",
+  },
+  NONE_FOUND: {
+    tone: "neutral",
+    headline: "No matching recall found",
+    explanation: "Nothing matched in the recall data Pricemend holds. That does not prove the product is safe: a recall may be new, listed under another name, or issued by an agency Pricemend doesn't cover.",
+    nextStep: "Check again before listing. A barcode or model number gives a firmer answer than a name.",
+  },
+  UNCLEAR: {
+    tone: "neutral",
+    headline: "Recall status is unclear",
+    explanation: "Pricemend answered without a clear verdict.",
+    nextStep: "Treat the product as unchecked, and search the agency's site directly.",
+  },
+} as const;
+
+export function interpretRecall(r: RecallCheckResponse): RecallFinding {
+  const outcome = recallOutcome(r);
+  const matches = findMatches(r);
+  const store = r.store_return;
+  const remedy = isDict(r.remedy) ? r.remedy : null;
+  const text = (v: unknown) => strings(v).join("; ") || null;
+  return {
+    outcome,
+    ...COPY[outcome],
+    confidence: r.best_match ?? null,
+    verdict: r.resale?.verdict ?? null,
+    matches,
+    verdictReason: [fact("Why", r.resale?.why), fact("Law", r.resale?.law)].filter((f) => f.value !== null),
+    remedy: (remedy
+      ? [fact("Offered", text(remedy.offers)), fact("Contact", text(remedy.contact)), fact("Notice", text(remedy.notice))]
+      : [fact("Offered", text(r.remedy))]
+    ).filter((f) => f.value !== null),
+    notCovered: r.coverage?.not_covered ?? null,
+    storeReturn: store
+      ? [fact("Store return deadline", formatDate(store.deadline)), fact("Days left", store.days_left)].filter((f) => f.value !== null)
+      : [],
+    evidence: matches.map((m) =>
+      evidence({
+        claim: m.title ?? m.product ?? "Recall notice",
+        url: m.url,
+        sourceName: m.agency,
+        confidence: m.match ? `${humanize(m.match)} match` : null,
+        readOn: null,
+      }),
+    ),
+  };
+}

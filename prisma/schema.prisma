@@ -1,0 +1,316 @@
+// CommerceGuard data model.
+//
+// Two kinds of data live here and they age differently:
+//   * Ours: what the user typed, timings, statuses, usage logs. Kept.
+//   * Pricemend's: `raw`, the columns copied out of it, SourceEvidence, and the
+//     assistant's answers. Pricemend's terms allow a record to be cached for at
+//     most 30 days, so those are cleared by src/server/services/retention.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum InvestigationStatus {
+  RUNNING
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+enum CheckType {
+  ELIGIBILITY
+  RECALL
+  DUTY
+  POLICY
+}
+
+enum CheckStatus {
+  SUCCEEDED
+  INSUFFICIENT_INPUT
+  FAILED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+enum ApiChannel {
+  REST
+  MCP
+  OPENAI
+}
+
+model User {
+  id             String                  @id @default(cuid())
+  email          String                  @unique
+  createdAt      DateTime                @default(now())
+  investigations Investigation[]
+  products       Product[]
+  conversations  AssistantConversation[]
+  usageLogs      ApiUsageLog[]
+  stockLists     StockList[]
+}
+
+/// What the user told us about an item. Never filled in from Pricemend.
+model Product {
+  id             String          @id @default(cuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Hash of the identity fields, so the same item is one row however often it is checked.
+  fingerprint    String
+  name           String?
+  brand          String?
+  upc            String?
+  model          String?
+  category       String?
+  createdAt      DateTime        @default(now())
+  investigations Investigation[]
+
+  @@unique([userId, fingerprint])
+}
+
+model Investigation {
+  id             String              @id @default(cuid())
+  userId         String
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId      String?
+  product        Product?            @relation(fields: [productId], references: [id], onDelete: SetNull)
+  /// Sent by the form. A second submit with the same key returns the first result.
+  idempotencyKey String
+  status         InvestigationStatus @default(RUNNING)
+  checks         CheckType[]
+  /// The validated request, exactly as submitted, so a check can be run again.
+  input          Json
+  createdAt      DateTime            @default(now())
+  completedAt    DateTime?
+  durationMs     Int?
+  /// Set when the Pricemend-derived data below was cleared under the 30-day rule.
+  purgedAt       DateTime?
+
+  eligibility EligibilityResult?
+  recall      RecallResult?
+  tariff      TariffResult?
+  policy      RetailerPolicy?
+  evidence    SourceEvidence[]
+  usageLogs   ApiUsageLog[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([createdAt])
+}
+
+model EligibilityResult {
+  id              String        @id @default(cuid())
+  investigationId String        @unique
+  investigation   Investigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+  status          CheckStatus
+  outcome         String?
+  confidence      String?
+  retailerId      String?
+  deadline        DateTime?     @db.Date
+  raw             Json?
+  errorCode       String?
+  errorMessage    String?
+  durationMs      Int
+  fetchedAt       DateTime      @default(now())
+}
+
+model RecallResult {
+  id              String        @id @default(cuid())
+  investigationId String        @unique
+  investigation   Investigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+  status          CheckStatus
+  outcome         String?
+  confidence      String?
+  matchCount      Int?
+  raw             Json?
+  errorCode       String?
+  errorMessage    String?
+  durationMs      Int
+  fetchedAt       DateTime      @default(now())
+}
+
+model TariffResult {
+  id              String        @id @default(cuid())
+  investigationId String        @unique
+  investigation   Investigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+  status          CheckStatus
+  outcome         String?
+  confidence      String?
+  htsCode         String?
+  totalDuty       Decimal?      @db.Decimal(18, 2)
+  raw             Json?
+  errorCode       String?
+  errorMessage    String?
+  durationMs      Int
+  fetchedAt       DateTime      @default(now())
+}
+
+model RetailerPolicy {
+  id              String        @id @default(cuid())
+  investigationId String        @unique
+  investigation   Investigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+  status          CheckStatus
+  outcome         String?
+  confidence      String?
+  /// Retailer ids may be kept indefinitely under Pricemend's terms.
+  retailerId      String?
+  raw             Json?
+  errorCode       String?
+  errorMessage    String?
+  durationMs      Int
+  fetchedAt       DateTime      @default(now())
+}
+
+/// One row per claim we show and the source behind it.
+model SourceEvidence {
+  id              String        @id @default(cuid())
+  investigationId String
+  investigation   Investigation @relation(fields: [investigationId], references: [id], onDelete: Cascade)
+  check           CheckType
+  claim           String
+  quote           String?
+  url             String?
+  sourceName      String?
+  confidence      String?
+  readOn          String?
+  position        Int
+
+  @@index([investigationId])
+}
+
+model AssistantConversation {
+  id        String             @id @default(cuid())
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  messages  AssistantMessage[]
+
+  @@index([userId, updatedAt(sort: Desc)])
+}
+
+model AssistantMessage {
+  id             String                @id @default(cuid())
+  conversationId String
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           MessageRole
+  content        String
+  /// Structured answer: kind, sources, missing information, unverified figures.
+  answer         Json?
+  /// MCP calls made for this answer: name, arguments, result.
+  toolCalls      Json?
+  createdAt      DateTime              @default(now())
+  purgedAt       DateTime?
+
+  @@index([conversationId, createdAt])
+  @@index([createdAt])
+}
+
+/// One row per outbound call. Holds no headers, keys, request bodies or responses.
+model ApiUsageLog {
+  id              String         @id @default(cuid())
+  userId          String?
+  user            User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  investigationId String?
+  investigation   Investigation? @relation(fields: [investigationId], references: [id], onDelete: SetNull)
+  channel         ApiChannel
+  operation       String
+  statusCode      Int?
+  ok              Boolean
+  errorCode       String?
+  durationMs      Int
+  attempts        Int            @default(1)
+  /// Pricemend calls this used. A batch uses one per product; a refused request uses none.
+  units           Int            @default(1)
+  createdAt       DateTime       @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+enum StockStatus {
+  RUNNING
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+/// A list of products the user stocks, checked for recalls together.
+model StockList {
+  id             String      @id @default(cuid())
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  idempotencyKey String
+  currency       String
+  status         StockStatus @default(RUNNING)
+  createdAt      DateTime    @default(now())
+  /// When Pricemend last answered. The 30-day limit counts from here.
+  checkedAt      DateTime?
+  startedAt      DateTime    @default(now())
+  errorMessage   String?
+  purgedAt       DateTime?
+  items          StockItem[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([checkedAt])
+}
+
+model StockItem {
+  id              String    @id @default(cuid())
+  listId          String
+  list            StockList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  position        Int
+  name            String?
+  brand           String?
+  model           String?
+  upc             String?
+  lot             String?
+  quantity        Int?
+  unitCost        Decimal?  @db.Decimal(14, 2)
+  unitPrice       Decimal?  @db.Decimal(14, 2)
+  /// CONFIRMED, POSSIBLE, NONE_FOUND, UNCLEAR, INSUFFICIENT or FAILED.
+  outcome         String?
+  /// What the check before this one said, to show what changed.
+  previousOutcome String?
+  raw             Json?
+
+  @@unique([listId, position])
+}
+
+/// One signed-in browser. Holds a hash, so a copy of the database cannot sign in.
+model Session {
+  id        String   @id
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+/// A wrong password, kept briefly to slow down guessing.
+model SignInAttempt {
+  id        String   @id @default(cuid())
+  address   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Calls promised to a request before it runs, so simultaneous requests share one limit.
+model CallReservation {
+  id        String   @id @default(cuid())
+  userId    String
+  calls     Int
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

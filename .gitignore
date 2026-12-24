@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+src/generated/
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+.DS_Store
+
+# Secrets. Only the template is committed.
+.env
+.env.*
+!.env.example
