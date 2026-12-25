@@ -1,5 +1,5 @@
 import { formatDate, humanize, safeUrl } from "@/lib/format";
-import { mainNotices, officiallyListed } from "@/lib/recall";
+import { mainNotices, namesOthersOnly, officiallyListed } from "@/lib/recall";
 import type { RecallFinding, RecallMatch } from "@/lib/views";
 import { recallEntrySchema, type RecallCheckResponse } from "../pricemend/schemas";
 import { OFFICIAL_KEY, type OfficialReads } from "./official";
@@ -123,6 +123,11 @@ const EXCLUDED = {
   explanation: "A recall covers similar products, but the notice says this model number isn't included. That isn't proof it's safe.",
   nextStep: "Read the full model number on the label, and check it against the notice before you list it.",
 };
+const OTHER_MODELS = {
+  headline: "The recall names other models",
+  explanation: "A recall covers similar products, but its official notice lists other model numbers. That isn't proof yours is safe.",
+  nextStep: "Check that you entered the full model number from the label. If it's right, this is probably a different product.",
+};
 
 export function interpretRecall(r: RecallCheckResponse, model?: string | null): RecallFinding {
   const reported = recallOutcome(r);
@@ -139,7 +144,7 @@ export function interpretRecall(r: RecallCheckResponse, model?: string | null): 
   return {
     outcome,
     ...COPY[outcome],
-    ...(modelOnly ? MODEL_ONLY : listed ? LISTED : excluded ? EXCLUDED : {}),
+    ...(modelOnly ? MODEL_ONLY : listed ? LISTED : excluded ? EXCLUDED : outcome === "POSSIBLE" && namesOthersOnly(matches) ? OTHER_MODELS : {}),
     confidence: r.best_match ?? null,
     verdict: r.resale?.verdict ?? null,
     matches,

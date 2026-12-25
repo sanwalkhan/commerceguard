@@ -48,10 +48,15 @@ export const recallConfirmed = {
 export const recallPossible = { ...recallConfirmed, best_match: "possible", resale: { verdict: "verify" }, recalls: [{ ...recallConfirmed.recalls[0], confidence: "possible", reasons: ["Product words match"] }] };
 /** The agency's own record, worded like real notices: a flat table with one model left out. */
 export const officialNotice = {
-  RecallID: 1, RecallNumber: "00000", Title: "Emberline Recalls Hand Warmers Due to Fire Hazard",
+  RecallID: 1, RecallNumber: "00000", RecallDate: "2026-10-02T00:00:00", Title: "Emberline Recalls Hand Warmers Due to Fire Hazard",
   Description: 'This recall involves rechargeable hand warmers. "Emberline" is printed on the front. Model Number Serial Number HW-10 Between A1 to A9 HW-20 Between A1 to A9 - if model number is "HW-20-B" or "HW-20-C", it is not included in this recall. HW-30 Between A1 to A9',
   Products: [{ Name: "Rechargeable Hand Warmers", Model: "" }],
 };
+/** Published today, and not yet in Pricemend's answers. */
+export const newNotice = () => ({
+  RecallID: 2, RecallNumber: "00001", RecallDate: `${new Date().toISOString().slice(0, 10)}T00:00:00`, Title: "Quill Recalls Kettles Due to Burn Hazard", URL: "https://recalls.example/00-001",
+  Description: "This recall involves Quill electric kettles. Model numbers QK-9000 and QK-9100 are printed on the base.", Products: [{ Name: "Electric Kettles", Model: "" }], Hazards: [{ Name: "The lid can detach." }],
+});
 export const recallNone = { recalled: false, best_match: null, resale: { verdict: "no_recall_found" }, recalls: [] };
 
 export const dutyUS = {

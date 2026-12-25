@@ -69,6 +69,7 @@ export async function startStub(port = 0): Promise<{ url: string; seen: Seen[]; 
     // The safety commission's own service: no key, and only a recall number is sent.
     if (pathname === "/RestWebServices/Recall") {
       official.push(url.search);
+      if (q.get("RecallDateStart")) return send(res, 200, [fx.officialNotice, fx.newNotice()]);
       return send(res, 200, q.get("RecallNumber") === "00000" ? [fx.officialNotice] : []);
     }
     seen.push({ method: req.method ?? "", path: pathname + url.search, body, authorized });

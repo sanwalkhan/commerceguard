@@ -114,8 +114,9 @@ export function interpret<C extends Check>(check: C, raw: unknown, input: Invest
 
 /** "Show full response" is Pricemend's answer alone. */
 function withoutOfficial(raw: unknown): unknown {
-  if (typeof raw !== "object" || raw === null || !(OFFICIAL_KEY in raw)) return raw;
-  return Object.fromEntries(Object.entries(raw).filter(([key]) => key !== OFFICIAL_KEY));
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  // "_official" is an earlier name for the same thing.
+  return Object.fromEntries(Object.entries(raw).filter(([key]) => key !== OFFICIAL_KEY && key !== "_official"));
 }
 
 type Outcome =

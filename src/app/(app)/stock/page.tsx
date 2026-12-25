@@ -3,6 +3,7 @@ import Link from "next/link";
 import { StockUpload } from "@/components/stock-upload";
 import { PageHeader, Panel, Status } from "@/components/primitives";
 import { formatDate, plural } from "@/lib/format";
+import { groupOf } from "@/lib/stock";
 import { listStockLists } from "@/server/services/stock";
 import { requireUser } from "@/server/user";
 
@@ -22,8 +23,8 @@ export default async function StockPage() {
             <h2 id="lists" className="border-b px-5 py-3.5 font-semibold">Your lists</h2>
             <ul className="divide-y">
               {lists.map((l) => {
-                const count = (o: string) => l.items.filter((i) => i.outcome === o).length;
-                const [bad, maybe] = [count("CONFIRMED"), count("POSSIBLE")];
+                const count = (g: string) => l.items.filter((i) => groupOf(i) === g).length;
+                const [bad, maybe] = [count("Don't sell"), count("Check first")];
                 return (
                   <li key={l.id} className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3.5 hover:bg-raised">
                     <div className="min-w-0">
@@ -35,7 +36,7 @@ export default async function StockPage() {
                         <>
                           {bad > 0 && <Status tone="critical">{bad} don&apos;t sell</Status>}
                           {maybe > 0 && <Status tone="caution">{maybe} check first</Status>}
-                          {bad + maybe === 0 && <Status tone="neutral">No recall found</Status>}
+                          {bad + maybe === 0 && <Status tone="neutral">Nothing to hold back</Status>}
                         </>
                       )}
                     </div>

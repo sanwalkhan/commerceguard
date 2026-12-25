@@ -34,7 +34,9 @@ The schemas are loose on purpose. New fields pass through. Missing ones stay nul
 **Possible recalls are checked against the official notice.** Pricemend's answer doesn't include the notice text. For CPSC recalls the app reads it from the agency's [public recall service](https://www.cpsc.gov/Recalls/CPSC-Recalls-Application-Program-Interface-API-Information), which needs no key. Only the recall number is sent.
 
 - If the notice names the exact model and the brand, a possible match becomes "Don't sell".
-- If it names the model only to leave it out, the page says so. The product stays under "Check first" and is never called safe.
+- If it names the model only to leave it out, the page says so. The product moves to "Likely a different model" and is never called safe.
+- If every notice names other models, it goes in the same group. Close variants, and notices that cover a range or list no models, stay under "Check first".
+- The dashboard also reads CPSC notices from 30 days before each list was checked until now, and warns if one names a product's brand and model but wasn't in Pricemend's answer. Read at most every six hours, with no Pricemend calls. It shows when the page is opened; nothing is emailed.
 - Models under 4 characters, or under 5 when all digits, are not judged. They turn up as quantities.
 - If the service can't be reached, Pricemend's answer stands. Notices are kept in memory for a day.
 - "Show full response" still shows Pricemend's answer alone.

@@ -83,10 +83,16 @@ test("checks a whole product list", async ({ page }) => {
 
 test("lets the official notice settle a possible match", async ({ page }) => {
   await open(page, "/stock");
-  await page.getByLabel(/Or paste rows/).fill("Product name\tBrand\tModel\nWarmer\tEmberline\tHW-20\nWarmer\tEmberline\tHW-20-B");
+  await page.getByLabel(/Or paste rows/).fill("Product name\tBrand\tModel\nWarmer\tEmberline\tHW-20\nWarmer\tEmberline\tHW-20-B\nWarmer\tEmberline\tHW-99\nKettle\tQuill\tQK-9000");
   await page.getByRole("button", { name: "Check for recalls" }).click();
   await expect(page.locator('[data-group="Don\'t sell"]')).toContainText("The official notice lists this brand and model");
-  await expect(page.locator('[data-group="Check first"]')).toContainText("The official notice says this model isn't included");
+  const other = page.locator('[data-group="Likely a different model"]');
+  await expect(other).toContainText("The official notice says this model isn't included");
+  await expect(other).toContainText("The official notice names other models");
+  await expect(page.getByText("1 recent recall your last check didn't show")).toBeVisible();
+  await open(page, "/");
+  await expect(page.getByRole("heading", { name: "1 product you shouldn't sell" })).toBeVisible();
+  await expect(page.getByText("1 recent recall your last check didn't show")).toBeVisible();
 });
 
 test("checks return eligibility", async ({ page }) => {

@@ -27,6 +27,13 @@ describe("official notices", () => {
   it("never calls a model excluded when the notice also lists it", () => {
     expect(read("This recall involves AB-100. If AB-100 has a green dot, it is not included.", "AB-100")).toBe("LISTED");
   });
+  it("says a notice names other models only when it really lists models", () => {
+    expect(read("Model numbers KCM511 and KCM1111 are on the base.", "KSM150PS")).toBe("OTHER_MODELS");
+    expect(read("Model numbers begin with KCM511 or KSM.", "KSM150PS")).toBe("NOT_LISTED");
+    expect(read("This recall involves all models of 5200 series containers. Model 015856", "KSM150PS")).toBe("NOT_LISTED");
+    expect(read("The model number is on the label. Sold in 2023 for $1299.", "KSM150PS")).toBe("NOT_LISTED");
+    expect(read("The model number and the year 2023 are on the label.", "KSM150PS")).toBe("NOT_LISTED");
+  });
   it("needs the brand as a whole word", () => {
     expect(readNotice({ title: "Midea Recalls", description: "Sold as Frigidaire. GHWQ085WD1", products: [] }, "GHWQ085WD1", "Frigidaire").brand).toBe(true);
     expect(readNotice({ title: "Midea Recalls", description: "GHWQ085WD1", products: [] }, "GHWQ085WD1", "Fri").brand).toBe(false);

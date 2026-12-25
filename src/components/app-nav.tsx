@@ -16,8 +16,8 @@ const GROUPS: { label: string; items: Item[] }[] = [
   {
     label: "Investigations",
     items: [
-      { href: "/investigations/new", label: "Product investigation", icon: ScanSearch },
       { href: "/stock", label: "Stock check", icon: PackageSearch },
+      { href: "/investigations/new", label: "Product investigation", icon: ScanSearch },
       { href: "/returns", label: "Returns and refunds", icon: RotateCcw },
       { href: "/recalls", label: "Product recalls", icon: ShieldAlert },
       { href: "/duty", label: "Tariffs and imports", icon: Ship },

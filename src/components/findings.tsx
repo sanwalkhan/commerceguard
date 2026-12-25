@@ -213,7 +213,7 @@ function RecallBody({ f }: { f: RecallFinding }) {
               { label: "Agency", value: m.agency },
               { label: "Recall date", value: formatDate(m.recallDate) },
               { label: "Recall number", value: m.number },
-              ...(m.official && m.official.status !== "NOT_LISTED" ? [{ label: "What the notice says", value: `${officiallyListed(m) ? "Lists this brand and model." : m.official.status === "LISTED" ? "Lists this model number, but not this brand." : "Says this model isn't included."}${m.official.quote ? ` “${m.official.quote}”` : ""}` }] : []),
+              ...(m.official && m.official.status !== "NOT_LISTED" ? [{ label: "What the notice says", value: `${officiallyListed(m) ? "Lists this brand and model." : m.official.status === "LISTED" ? "Lists this model number, but not this brand." : m.official.status === "EXCLUDED" ? "Says this model isn't included." : "Names other models, not this one."}${m.official.quote ? ` “${m.official.quote}”` : ""}` }] : []),
               { label: "Product", value: m.product },
               ...(m.models.length ? [{ label: "Models", value: m.models.join(", ") }] : []),
               ...(m.soldAt.length ? [{ label: "Sold at", value: m.soldAt.join("; ") }] : []),

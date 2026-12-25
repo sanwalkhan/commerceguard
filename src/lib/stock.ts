@@ -32,7 +32,7 @@ export const canCheck = (r: { name?: string | null; model?: string | null; upc?:
 export const STOCK_OUTCOMES = ["CONFIRMED", "POSSIBLE", "UNCLEAR", "FAILED", "INSUFFICIENT", "NONE_FOUND"] as const;
 export type StockOutcome = (typeof STOCK_OUTCOMES)[number];
 
-export const STOCK_LABELS: Record<StockOutcome, { group: string; text: string; tone: Tone }> = {
+export const STOCK_LABELS: Record<StockOutcome, { group: StockGroup; text: string; tone: Tone }> = {
   CONFIRMED: { group: "Don't sell", text: "Matches a recall", tone: "critical" },
   POSSIBLE: { group: "Check first", text: "Possible recall, not confirmed", tone: "caution" },
   UNCLEAR: { group: "Check first", text: "No clear answer", tone: "caution" },
@@ -40,6 +40,12 @@ export const STOCK_LABELS: Record<StockOutcome, { group: string; text: string; t
   INSUFFICIENT: { group: "Not checked", text: "Needs a name, model or barcode", tone: "neutral" },
   NONE_FOUND: { group: "No recall found", text: "No match found", tone: "neutral" },
 };
+
+export const STOCK_GROUPS = ["Don't sell", "Check first", "Likely a different model", "Not checked", "No recall found"] as const;
+export type StockGroup = (typeof STOCK_GROUPS)[number];
+/** Where a product belongs once the official notice has been read. */
+export const groupOf = (i: Pick<StockItemView, "outcome" | "official">): StockGroup | null =>
+  i.outcome === null ? null : i.outcome === "POSSIBLE" && (i.official === "EXCLUDED" || i.official === "OTHER_MODELS") ? "Likely a different model" : STOCK_LABELS[i.outcome].group;
 
 export type StockItemView = {
   id: string;
@@ -59,7 +65,7 @@ export type StockItemView = {
   /** A possible match whose notice lists the exact model number. */
   modelListed: boolean;
   /** What the agency's own notice says about this brand and model. */
-  official: "LISTED" | "EXCLUDED" | null;
+  official: "LISTED" | "EXCLUDED" | "OTHER_MODELS" | null;
 };
 export type StockListView = {
   id: string;

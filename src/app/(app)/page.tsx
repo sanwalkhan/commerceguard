@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight, MessageSquareText, PackageSearch, Plus, RotateCcw, ShieldAlert, Ship } from "lucide-react";
 import { ConnectionCard } from "@/components/connection-card";
 import { InvestigationList } from "@/components/investigation-list";
+import { StockFirst } from "@/components/stock-first";
 import { Badge, EmptyState, PageHeader, Panel, PanelHeading } from "@/components/primitives";
 import { Button } from "@/components/ui/button";
 import { formatDate, plural } from "@/lib/format";
@@ -55,9 +57,11 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" actions={<Button asChild className="h-11 px-5"><Link href="/investigations/new"><Plus aria-hidden />Start new investigation</Link></Button>}>
-        Your commerce intelligence workspace. Investigate products, understand retailer policies, and identify potential risks using connected commerce data.
+      <PageHeader title="Dashboard" actions={<><Button asChild className="h-11 px-5"><Link href="/stock"><Plus aria-hidden />Check a product list</Link></Button><Button asChild variant="secondary" className="h-11 px-5"><Link href="/investigations/new">Check one product</Link></Button></>}>
+        Find out what you shouldn&apos;t be selling, before a customer does.
       </PageHeader>
+
+      {lists > 0 && <Suspense fallback={<div role="status" className="mb-6 h-56 animate-pulse rounded-lg bg-raised"><span className="sr-only">Reading your latest list</span></div>}><StockFirst userId={user.id} /></Suspense>}
 
       {started && (
         <Panel aria-label="Totals" className="mb-6 overflow-hidden">

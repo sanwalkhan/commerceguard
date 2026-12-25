@@ -1,5 +1,5 @@
 import type { StockOutcome } from "@/lib/stock";
-import { officiallyListed } from "@/lib/recall";
+import { namesOthersOnly, officiallyListed } from "@/lib/recall";
 import type { RecallMatch } from "@/lib/views";
 import { recallCheckSchema, type RecallCheckResponse } from "../pricemend/schemas";
 import { interpretRecall, listsModel } from "./recall";
@@ -40,11 +40,11 @@ export function readBatch(response: unknown, sent: number): (RecallCheckResponse
   return list.map(readOne);
 }
 
-export function stockFinding(raw: unknown, model?: string | null): { outcome: StockOutcome; match: RecallMatch | null; others: RecallMatch[]; modelListed: boolean; official: "LISTED" | "EXCLUDED" | null } {
+export function stockFinding(raw: unknown, model?: string | null): { outcome: StockOutcome; match: RecallMatch | null; others: RecallMatch[]; modelListed: boolean; official: "LISTED" | "EXCLUDED" | "OTHER_MODELS" | null } {
   const parsed = recallCheckSchema.safeParse(raw);
   if (!parsed.success) return { outcome: "FAILED", match: null, others: [], modelListed: false, official: null };
   const f = interpretRecall(parsed.data, model);
-  return { outcome: f.outcome, match: f.matches[0] ?? null, others: f.matches.slice(1), modelListed: f.outcome === "POSSIBLE" && f.matches.some(listsModel), official: f.matches.some(officiallyListed) ? "LISTED" : f.outcome === "POSSIBLE" && f.matches.some((m) => m.official?.status === "EXCLUDED") ? "EXCLUDED" : null };
+  return { outcome: f.outcome, match: f.matches[0] ?? null, others: f.matches.slice(1), modelListed: f.outcome === "POSSIBLE" && f.matches.some(listsModel), official: f.matches.some(officiallyListed) ? "LISTED" : f.outcome === "POSSIBLE" && f.matches.some((m) => m.official?.status === "EXCLUDED") ? "EXCLUDED" : f.outcome === "POSSIBLE" && namesOthersOnly(f.matches) ? "OTHER_MODELS" : null };
 }
 
 /**

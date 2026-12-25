@@ -18,6 +18,7 @@ describe.skipIf(!url)("services", async () => {
   const assistant = await import("@/server/services/assistant");
   const health = await import("@/server/services/health");
   const stock = await import("@/server/services/stock");
+  const alerts = await import("@/server/services/alerts");
   const sessions = await import("@/server/services/sessions");
   let stub: Awaited<ReturnType<typeof startStub>>;
   let userId: string;
@@ -201,7 +202,7 @@ describe.skipIf(!url)("services", async () => {
     expect(await possible("HW-20")).toMatchObject({ outcome: "CONFIRMED", matches: [{ official: { status: "LISTED", brand: true } }] });
     expect(await possible("HW-20-B")).toMatchObject({ outcome: "POSSIBLE", headline: "The official notice leaves this model out" });
     expect((await possible("HW-20", "Brill")).outcome).toBe("POSSIBLE");
-    expect((await possible("HW-99")).outcome).toBe("POSSIBLE");
+    expect(await possible("HW-99")).toMatchObject({ outcome: "POSSIBLE", headline: "The recall names other models" });
     // Only a recall number leaves the app, and one notice is asked for once.
     expect(stub.official).toEqual(["?format=json&RecallNumber=00000"]);
   });
@@ -210,8 +211,8 @@ describe.skipIf(!url)("services", async () => {
     const list = await stock.createStockList(userId, createStockSchema.parse({ idempotencyKey: crypto.randomUUID(), name: "a", currency: "USD", rows: [{ name: "warmer", brand: "Emberline", model: "HW-20" }, { name: "warmer", brand: "Emberline", model: "HW-20-B" }] }));
     expect(list.items.map((i) => [i.outcome, i.official])).toEqual([["CONFIRMED", "LISTED"], ["POSSIBLE", "EXCLUDED"]]);
     const [item] = await db().stockItem.findMany({ where: { listId: list.id }, orderBy: { position: "asc" } });
-    const { _official, ...before } = item!.raw as Record<string, unknown>;
-    expect(_official).toBeTruthy();
+    const { _officialNotice, ...before } = item!.raw as Record<string, unknown>;
+    expect(_officialNotice).toBeTruthy();
     await db().stockItem.update({ where: { id: item!.id }, data: { raw: before as object, outcome: "POSSIBLE" } });
     const calls = stub.seen.length;
     expect((await stock.getStockList(userId, list.id))!.items[0]).toMatchObject({ outcome: "CONFIRMED", official: "LISTED" });
@@ -219,7 +220,26 @@ describe.skipIf(!url)("services", async () => {
     expect(stub.seen).toHaveLength(calls);
 
     const view = await run(["RECALL"], { productName: "warmer", brand: "Emberline", model: "HW-20" });
-    expect(JSON.stringify(view.results[0])).not.toContain("_official");
+    expect(JSON.stringify(view.results[0])).not.toContain("_officialNotice");
+  });
+
+  it("warns about recalls published since a list was checked, without a Pricemend call", async () => {
+    const rows = [{ name: "Kettle", brand: "Quill", model: "QK-9000" }, { name: "Kettle", brand: "Brill", model: "QK-9000" }, { name: "Kettle", brand: "Quill" }, { name: "warmer", brand: "Emberline", model: "HW-20" }];
+    const list = await stock.createStockList(userId, createStockSchema.parse({ idempotencyKey: crypto.randomUUID(), name: "Kitchen", currency: "USD", rows }));
+    const calls = stub.seen.length;
+    const watch = (await alerts.watchStock(userId))!;
+    expect(watch).toMatchObject({ watched: 3, found: [{ product: "Quill Kettle", listName: "Kitchen", url: "https://recalls.example/00-001" }] });
+    expect(stub.seen).toHaveLength(calls);
+    // A notice from just before the check still counts, since Pricemend may not have had it yet. An old one doesn't.
+    const checkedIn = (days: number) => db().stockList.update({ where: { id: list.id }, data: { checkedAt: new Date(Date.now() + days * 86_400_000) } });
+    await checkedIn(2);
+    expect((await alerts.watchStock(userId))!.found).toHaveLength(1);
+    await checkedIn(32);
+    expect((await alerts.watchStock(userId))!.found).toEqual([]);
+    const other = (await db().user.create({ data: { email: "o@example.com" } })).id;
+    expect(await alerts.watchStock(other)).toBeNull();
+    process.env.CPSC_BASE_URL = "http://127.0.0.1:9";
+    try { expect((await alerts.watchStock(userId))!.notices).toBeNull(); } finally { process.env.CPSC_BASE_URL = stub.url; }
   });
 
   it("does not show one user another's records", async () => {

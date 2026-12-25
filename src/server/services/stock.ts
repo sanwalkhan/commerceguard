@@ -167,3 +167,9 @@ export async function deleteStockList(userId: string, id: string) {
   const { count } = await db().stockList.deleteMany({ where: { id, userId } });
   if (!count) throw new AppError("NOT_FOUND", "That list no longer exists.", 404);
 }
+
+/** The list the dashboard leads with. */
+export async function latestStockList(userId: string) {
+  const latest = await db().stockList.findFirst({ where: { userId, checkedAt: { not: null } }, orderBy: { checkedAt: "desc" }, select: { id: true } });
+  return latest ? getStockList(userId, latest.id) : null;
+}
