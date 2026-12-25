@@ -233,7 +233,7 @@ export function InvestigationForm({ initialChecks, initialInput, selectable = fa
             </div>
             <label className={cn("flex cursor-pointer items-start gap-2.5 text-sm text-ink-2", selectable && "sm:col-span-2")}>
               <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-accent" checked={values.claimPreference} onChange={(e) => set("claimPreference", e.target.checked)} />
-              The goods qualify for a trade agreement, and I&apos;ll claim it
+              The goods qualify for a trade agreement, and I have proof of origin
             </label>
           </div>
         </fieldset>

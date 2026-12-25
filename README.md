@@ -23,9 +23,8 @@ An independent project. Not affiliated with Pricemend.
 
 | | |
 | --- | --- |
-| Tested automatically | 149 unit and integration tests, 24 browser tests, against a local stand-in for Pricemend and OpenAI |
+| Tested automatically | 150 unit and integration tests, 24 browser tests, against a local stand-in for Pricemend and OpenAI |
 | Checked against live Pricemend | An earlier version passed `npm run verify:live` on 24 December 2026. Run it again: it now also checks return dates at a second store, membership, product lists, and recalls over MCP |
-| Not yet run live | Duty into EU countries |
 
 See [known limits](docs/API_INTEGRATION.md#known-limits).
 

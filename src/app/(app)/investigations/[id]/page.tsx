@@ -42,6 +42,7 @@ export default async function InvestigationPage({ params }: { params: Promise<{ 
       ? [
           { label: "Tariff code", value: input.htsCode ?? null },
           { label: "Route", value: input.origin ? `${countryName(input.origin)} to ${countryName(input.destination)}` : null },
+          { label: "Trade agreement", value: input.claimPreference ? "Claimed" : null },
           { label: "Customs value", value: formatMoney(input.customsValue, dutyCurrency(input.destination)) },
         ]
       : []),

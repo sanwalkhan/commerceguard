@@ -172,6 +172,19 @@ describe("duty", () => {
     expect(f.missing.join(" ")).toMatch(/quantity/);
   });
 
+  it("never shows a trade agreement rate as the normal one", () => {
+    const raw = { currency: "EUR", total_duty: 0, complete: true, duty: { kind: "preferential: Freedonia", rate_text: "0.00 %", amount: 0 }, matched_on: "both lines carry 9 %", source: "Example tariff (2026)" };
+    const f = interpretDuty(dutySchema.parse(raw), input({ destination: "DE", claimPreference: true }));
+    expect(f.headline).toMatch(/with a trade agreement$/);
+    expect(f.regular?.label).toBe("Trade agreement duty (Freedonia)");
+    expect(f.missing[0]).toContain("Without proof of origin");
+    expect(f.missing[0]).toContain("both lines carry 9 %");
+    expect(f.evidence[0]?.sourceName).toBe("Example tariff (2026)");
+    const normal = interpretDuty(dutySchema.parse({ ...raw, duty: { kind: "third country", rate_text: "9 %", amount: 90 }, total_duty: 90 }), input({ destination: "DE", claimPreference: false }));
+    expect(normal.regular?.label).toBe("Regular duty");
+    expect(normal.headline).not.toContain("agreement");
+  });
+
   it("marks a UK total provisional while Pricemend still needs something", () => {
     const f = interpretDuty(dutySchema.parse(fx.dutyGB), input({ destination: "GB" }));
     expect(f.currency).toBe("GBP");

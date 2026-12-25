@@ -197,7 +197,9 @@ export const dutySchema = z
     fees: z.record(z.string(), z.unknown()).nullish(),
     total_with_fees: num,
     hts_revision: str,
-    duty: z.looseObject({ rate_text: str, amount: num }).nullish(),
+    // "preferential: Viet Nam" when a trade agreement rate was used.
+    duty: z.looseObject({ kind: str, rate_text: str, amount: num }).nullish(),
+    matched_on: str,
     import_tax: z.looseObject({ name: str, rate_pct: num, amount: num, note: str }).nullish(),
     total_with_tax: num,
     commodity_code: str,

@@ -253,7 +253,7 @@ function RecallBody({ f }: { f: RecallFinding }) {
 function DutyBody({ f }: { f: DutyFinding }) {
   const money = (n: number | null) => formatMoney(n, f.currency) ?? "Not calculated";
   const rows = [
-    ...(f.regular ? [{ label: "Regular duty", detail: f.regular.rateText, amount: f.regular.amount }] : []),
+    ...(f.regular ? [{ label: f.regular.label ?? "Regular duty", detail: f.regular.rateText, amount: f.regular.amount }] : []),
     ...f.additional.map((a) => ({ label: a.program ?? "Additional duty", detail: [a.ratePct !== null ? `${a.ratePct}%` : null, a.heading ? `heading ${a.heading}` : null].filter(Boolean).join(", ") || null, amount: a.amount })),
   ];
   return (
@@ -269,6 +269,7 @@ function DutyBody({ f }: { f: DutyFinding }) {
       <div className="border-t px-5 py-4 sm:px-6">
         <Explain question="Trade terms in plain English">
           <p><strong className="font-medium">Regular duty:</strong> the normal rate for this kind of product.</p>
+          <p><strong className="font-medium">Trade agreement duty:</strong> a lower rate for goods that qualify under an agreement between the two countries. You need proof of where they were made.</p>
           <p><strong className="font-medium">Additional duties:</strong> extra tariffs on goods from certain countries or industries, added on top.</p>
           <p><strong className="font-medium">Effective rate:</strong> all the duties together, as a share of the customs value.</p>
           <p><strong className="font-medium">Merchandise processing and harbor fees:</strong> small US government charges for handling the shipment.</p>

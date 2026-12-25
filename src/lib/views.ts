@@ -96,7 +96,7 @@ export type DutyFinding = Finding & {
   destination: string;
   currency: string;
   value: number;
-  regular: { rateText: string | null; amount: number | null } | null;
+  regular: { label?: string; rateText: string | null; amount: number | null } | null;
   additional: { heading: string | null; program: string | null; ratePct: number | null; amount: number | null }[];
   fees: { label: string; amount: number }[];
   totalDuty: number | null;
