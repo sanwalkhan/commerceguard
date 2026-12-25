@@ -51,13 +51,15 @@ export type StockItemView = {
   outcome: StockOutcome | null;
   /** Set when a re-check gave a more serious answer than the check before. */
   worse: boolean;
-  match: Pick<RecallMatch, "title" | "agency" | "recallDate" | "hazards" | "remedies" | "url" | "reasons"> | null;
+  match: Pick<RecallMatch, "title" | "agency" | "recallDate" | "hazards" | "remedies" | "url" | "reasons" | "official"> | null;
   /** Every other notice returned. The right one is not always first. */
   others: Pick<RecallMatch, "title" | "recallDate" | "url">[];
   /** A possible match where no notice names the product's own brand. */
   otherBrand: boolean;
   /** A possible match whose notice lists the exact model number. */
   modelListed: boolean;
+  /** What the agency's own notice says about this brand and model. */
+  official: "LISTED" | "EXCLUDED" | null;
 };
 export type StockListView = {
   id: string;

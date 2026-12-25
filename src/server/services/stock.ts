@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { canCheck, type createStockSchema, type StockItemView, type StockListView, type StockOutcome } from "@/lib/stock";
+import { checkOfficial } from "../cpsc";
 import { db } from "../db";
 import { AppError, toAppError } from "../errors";
 import { namesOtherBrand, readBatch, stockFinding } from "../interpret/stock";
@@ -48,12 +49,13 @@ async function runList(userId: string, list: Stored): Promise<Stored> {
     const results = groups.length ? readBatch(response, groups.length) : [];
     if (!results) throw new AppError("PRICEMEND_BAD_RESPONSE", "Pricemend answered, but not with one clear result per product, so nothing was matched up. Run npm run verify:live to see the format it used.", 502);
 
+    const checked = await checkOfficial(results.map((raw, i) => ({ raw, model: groups[i]!.query.model, brand: groups[i]!.query.brand })));
     let failed = 0;
     const writes = list.items.filter((i) => !canCheck(i)).map((i) => save(i, "INSUFFICIENT", null));
     groups.forEach((group, i) => {
-      const raw = results[i] ?? null;
+      const raw = checked[i] ?? null;
       if (!raw) failed++;
-      const { outcome } = stockFinding(raw);
+      const { outcome } = stockFinding(raw, group.query.model);
       for (const item of group.items) writes.push(save(item, outcome, raw));
     });
     await finish(writes, { status: failed ? "PARTIAL" : "COMPLETED", checkedAt: new Date(), purgedAt: null, errorMessage: failed ? `${failed} products could not be read from Pricemend's answer.` : null });
@@ -129,18 +131,31 @@ function toView(list: Stored): StockListView {
         unitPrice: i.unitPrice?.toNumber() ?? null,
         outcome,
         worse: outcome !== null && i.previousOutcome !== null && (RANK[outcome] ?? -1) > (RANK[i.previousOutcome] ?? 9),
-        match: m && outcome !== "NONE_FOUND" ? { title: m.title, agency: m.agency, recallDate: m.recallDate, hazards: m.hazards, remedies: m.remedies, url: m.url, reasons: m.reasons } : null,
+        match: m && outcome !== "NONE_FOUND" ? { title: m.title, agency: m.agency, recallDate: m.recallDate, hazards: m.hazards, remedies: m.remedies, url: m.url, reasons: m.reasons, official: m.official } : null,
         others: finding && outcome !== "NONE_FOUND" ? finding.others.map((o) => ({ title: o.title, recallDate: o.recallDate, url: o.url })) : [],
         modelListed: finding?.modelListed ?? false,
-        otherBrand: outcome === "POSSIBLE" && Boolean(m) && !finding!.modelListed && namesOtherBrand(i.brand, [m!, ...finding!.others]),
+        official: finding?.official ?? null,
+        otherBrand: outcome === "POSSIBLE" && Boolean(m) && !finding!.modelListed && !finding!.official && namesOtherBrand(i.brand, [m!, ...finding!.others]),
       };
     }),
   };
 }
 
+/** Lists checked before official notices were read get them once, without a new Pricemend call. */
+async function readOlder(list: Stored): Promise<Stored> {
+  if (list.purgedAt || list.status === "RUNNING") return list;
+  const items = list.items.filter((i) => i.raw !== null && (i.outcome === "CONFIRMED" || i.outcome === "POSSIBLE"));
+  const checked = await checkOfficial(items);
+  const changed = items.flatMap((i, n) => (checked[n] === i.raw ? [] : [{ id: i.id, raw: checked[n] as Prisma.JsonValue, outcome: stockFinding(checked[n], i.model).outcome }]));
+  if (!changed.length) return list;
+  await db().$transaction(changed.map((c) => db().stockItem.updateMany({ where: { id: c.id, NOT: { raw: { equals: Prisma.DbNull } } }, data: { raw: c.raw as Prisma.InputJsonValue, outcome: c.outcome } })));
+  return { ...list, items: list.items.map((i) => ({ ...i, ...changed.find((c) => c.id === i.id) })) };
+}
+
 export async function getStockList(userId: string, id: string) {
   const list = await db().stockList.findFirst({ where: { id, userId }, include: ITEMS });
-  return list ? toView(list) : null;
+  if (!list) return null;
+  return toView(await readOlder(list));
 }
 
 export async function listStockLists(userId: string) {

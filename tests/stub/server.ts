@@ -55,8 +55,9 @@ function model(body: { input: { type?: string; role?: string; content?: unknown 
   return message({ answer: "Yes. You can return it until January 20, 2027. A 12% restocking fee applies to opened cameras.", source_urls: ["https://northline.example/return-policy", "https://made-up.example/"] });
 }
 
-export async function startStub(port = 0): Promise<{ url: string; seen: Seen[]; close: () => Promise<void>; server: Server }> {
+export async function startStub(port = 0): Promise<{ url: string; seen: Seen[]; official: string[]; close: () => Promise<void>; server: Server }> {
   const seen: Seen[] = [];
+  const official: string[] = [];
   let batches = 0;
   const flaky = new Map<string, number>();
 
@@ -65,6 +66,11 @@ export async function startStub(port = 0): Promise<{ url: string; seen: Seen[]; 
     const { pathname, searchParams: q } = url;
     const authorized = req.headers.authorization === `Bearer ${TEST_KEY}`;
     const body = await readBody(req);
+    // The safety commission's own service: no key, and only a recall number is sent.
+    if (pathname === "/RestWebServices/Recall") {
+      official.push(url.search);
+      return send(res, 200, q.get("RecallNumber") === "00000" ? [fx.officialNotice] : []);
+    }
     seen.push({ method: req.method ?? "", path: pathname + url.search, body, authorized });
 
     if (pathname === "/mcp") {
@@ -144,6 +150,7 @@ export async function startStub(port = 0): Promise<{ url: string; seen: Seen[]; 
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     seen,
+    official,
     server,
     close: () => new Promise((resolve) => { server.closeAllConnections(); server.close(() => resolve()); }),
   };

@@ -24,7 +24,7 @@ describe.skipIf(!url)("services", async () => {
 
   beforeAll(async () => {
     stub = await startStub();
-    Object.assign(process.env, { DATABASE_URL: url, PRICEMEND_BASE_URL: stub.url, PRICEMEND_API_KEY: TEST_KEY, OPENAI_API_KEY: "sk-test-openai", OPENAI_BASE_URL: `${stub.url}/openai/v1` });
+    Object.assign(process.env, { DATABASE_URL: url, PRICEMEND_BASE_URL: stub.url, CPSC_BASE_URL: stub.url, PRICEMEND_API_KEY: TEST_KEY, OPENAI_API_KEY: "sk-test-openai", OPENAI_BASE_URL: `${stub.url}/openai/v1` });
   });
   afterAll(async () => { await stub.close(); await db().$disconnect(); });
   beforeEach(async () => {
@@ -194,6 +194,32 @@ describe.skipIf(!url)("services", async () => {
     expect(seen.indexOf("RECALL asking")).toBeLessThan(seen.indexOf("RECALL SUCCEEDED"));
     expect(seen).toContain("DUTY INSUFFICIENT_INPUT");
     expect(seen).not.toContain("DUTY asking");
+  });
+
+  it("settles a possible match with the agency's own notice", async () => {
+    const possible = async (model: string, brand = "Emberline") => finding((await run(["RECALL"], { productName: "hand warmer", brand, model })).results, "RECALL");
+    expect(await possible("HW-20")).toMatchObject({ outcome: "CONFIRMED", matches: [{ official: { status: "LISTED", brand: true } }] });
+    expect(await possible("HW-20-B")).toMatchObject({ outcome: "POSSIBLE", headline: "The official notice leaves this model out" });
+    expect((await possible("HW-20", "Brill")).outcome).toBe("POSSIBLE");
+    expect((await possible("HW-99")).outcome).toBe("POSSIBLE");
+    // Only a recall number leaves the app, and one notice is asked for once.
+    expect(stub.official).toEqual(["?format=json&RecallNumber=00000"]);
+  });
+
+  it("reads the official notice for older lists without a new Pricemend call, and keeps it out of Pricemend's answer", async () => {
+    const list = await stock.createStockList(userId, createStockSchema.parse({ idempotencyKey: crypto.randomUUID(), name: "a", currency: "USD", rows: [{ name: "warmer", brand: "Emberline", model: "HW-20" }, { name: "warmer", brand: "Emberline", model: "HW-20-B" }] }));
+    expect(list.items.map((i) => [i.outcome, i.official])).toEqual([["CONFIRMED", "LISTED"], ["POSSIBLE", "EXCLUDED"]]);
+    const [item] = await db().stockItem.findMany({ where: { listId: list.id }, orderBy: { position: "asc" } });
+    const { _official, ...before } = item!.raw as Record<string, unknown>;
+    expect(_official).toBeTruthy();
+    await db().stockItem.update({ where: { id: item!.id }, data: { raw: before as object, outcome: "POSSIBLE" } });
+    const calls = stub.seen.length;
+    expect((await stock.getStockList(userId, list.id))!.items[0]).toMatchObject({ outcome: "CONFIRMED", official: "LISTED" });
+    expect((await db().stockItem.findUnique({ where: { id: item!.id } }))!.outcome).toBe("CONFIRMED");
+    expect(stub.seen).toHaveLength(calls);
+
+    const view = await run(["RECALL"], { productName: "warmer", brand: "Emberline", model: "HW-20" });
+    expect(JSON.stringify(view.results[0])).not.toContain("_official");
   });
 
   it("does not show one user another's records", async () => {

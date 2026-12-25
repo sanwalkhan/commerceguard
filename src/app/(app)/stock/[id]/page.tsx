@@ -15,7 +15,7 @@ export const maxDuration = 60;
 
 const GROUPS = ["Don't sell", "Check first", "Not checked", "No recall found"] as const;
 const HELP: Record<(typeof GROUPS)[number], string> = {
-  "Don't sell": "These match a recall by barcode, or by brand and model. Set them aside and follow the notice.",
+  "Don't sell": "These match a recall by barcode, or by brand and model, in Pricemend's data or the official notice. Set them aside and follow the notice.",
   "Check first": "Only some details match. Compare the label with the notice before you list these.",
   "Not checked": "These have no answer yet, so treat them as unchecked.",
   "No recall found": "Nothing matched in Pricemend's data. That isn't proof a product is safe: a recall can be new, or listed under another name.",
@@ -41,6 +41,8 @@ function Item({ item, currency }: { item: StockItemView; currency: string }) {
       </div>
       {item.worse && <p className="mt-1.5"><Status tone="caution">New since the last check</Status></p>}
       {label && (item.outcome === "UNCLEAR" || item.outcome === "FAILED" || item.outcome === "INSUFFICIENT") && <p className="mt-1 text-sm text-ink-3">{label.text}</p>}
+      {item.official === "LISTED" && <p className="mt-1.5"><Status tone="critical">The official notice lists this brand and model</Status></p>}
+      {item.official === "EXCLUDED" && <><p className="mt-1.5"><Status tone="caution">The official notice says this model isn&apos;t included</Status></p><p className="mt-0.5 text-sm text-ink-3">Check the full model number on the label before you list it.</p></>}
       {item.modelListed && <><p className="mt-1.5"><Status tone="caution">Model number is in the notice</Status></p><p className="mt-0.5 text-sm text-ink-3">The brand wasn&apos;t confirmed. Hold it back until you&apos;ve checked.</p></>}
       {item.otherBrand && <p className="mt-1 text-sm text-ink-3">Weaker match: the notice names another brand. Some recalls are published under the maker&apos;s name, so check the model.</p>}
       {item.match && (
@@ -53,7 +55,8 @@ function Item({ item, currency }: { item: StockItemView; currency: string }) {
               { label: "Recall date", value: formatDate(item.match.recallDate) },
               { label: "Hazard", value: item.match.hazards.join(" ") || null },
               { label: "Remedy", value: item.match.remedies.join(" ") || null },
-              { label: "Why it matched", value: item.match.reasons.join(" ") || null },
+              { label: "Why Pricemend matched it", value: item.match.reasons.join(" ") || null },
+              ...(item.match.official?.quote ? [{ label: "In the official notice", value: `“${item.match.official.quote}”` }] : []),
             ]}
           />
           {item.match.url && <a href={item.match.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block rounded-sm text-link underline underline-offset-2">Open the official notice<span className="sr-only"> (opens in a new tab)</span></a>}

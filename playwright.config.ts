@@ -30,6 +30,7 @@ export default defineConfig({
       env: {
         DATABASE_URL: database,
         PRICEMEND_BASE_URL: STUB,
+        CPSC_BASE_URL: STUB,
         PRICEMEND_MCP_URL: `${STUB}/mcp`,
         PRICEMEND_API_KEY: "pm_test_stubkey",
         OPENAI_API_KEY: "sk-test-openai",

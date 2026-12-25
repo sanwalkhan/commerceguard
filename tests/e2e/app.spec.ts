@@ -81,6 +81,14 @@ test("checks a whole product list", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Open the official notice/ }).first()).toHaveAttribute("href", "https://recalls.example/00-000");
 });
 
+test("lets the official notice settle a possible match", async ({ page }) => {
+  await open(page, "/stock");
+  await page.getByLabel(/Or paste rows/).fill("Product name\tBrand\tModel\nWarmer\tEmberline\tHW-20\nWarmer\tEmberline\tHW-20-B");
+  await page.getByRole("button", { name: "Check for recalls" }).click();
+  await expect(page.locator('[data-group="Don\'t sell"]')).toContainText("The official notice lists this brand and model");
+  await expect(page.locator('[data-group="Check first"]')).toContainText("The official notice says this model isn't included");
+});
+
 test("checks return eligibility", async ({ page }) => {
   await open(page, "/returns");
   await page.getByRole("button", { name: "Check eligibility" }).click();

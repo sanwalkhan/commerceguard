@@ -69,6 +69,8 @@ export type RecallMatch = {
   reasons: string[];
   /** The notice lists the product's own model number. */
   modelListed: boolean;
+  /** What the agency's own notice says about this model. Null when it was not read. */
+  official: { status: "LISTED" | "EXCLUDED" | "NOT_LISTED"; brand: boolean; quote: string | null } | null;
   hazards: string[];
   remedies: string[];
   models: string[];

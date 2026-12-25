@@ -72,7 +72,7 @@ const PAGES: [string, string, string][] = [
 
 const RESULTS: [Tone, string, string][] = [
   ["critical", "Don't sell", "The barcode, or the brand and model together, match a recall. Set the item aside and follow the notice. Some recalls cover only certain serial numbers or dates, so check the unit too."],
-  ["caution", "Check first", "Only some details match. Open the notice and compare the label. If it says the model number is in the notice, hold the item back until you've checked."],
+  ["caution", "Check first", "Only some details match. Open the notice and compare the label. If it says the model number is in the notice, hold the item back until you've checked. When a match is only possible, the app also reads the official CPSC notice, and says if your model is listed or left out."],
   ["neutral", "No recall found", "Nothing matched. That isn't proof the product is safe: a recall can be new, or published under another name."],
   ["neutral", "Not checked", "There wasn't enough to look up, or the lookup failed. Treat it as unchecked."],
 ];

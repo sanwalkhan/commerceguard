@@ -10,6 +10,7 @@ const envSchema = z.object({
   NODE_ENV: z.string().default("development"),
   PRICEMEND_API_KEY: optional(z.string()),
   PRICEMEND_BASE_URL: z.preprocess(blankToUndefined, z.url().default("https://pricemend.com")),
+  CPSC_BASE_URL: z.preprocess(blankToUndefined, z.url().default("https://www.saferproducts.gov")),
   PRICEMEND_MCP_URL: optional(z.url()),
   PRICEMEND_TIMEOUT_MS: z.preprocess(blankToUndefined, z.coerce.number().int().min(100).max(25_000).default(15_000)),
   OPENAI_API_KEY: optional(z.string()),

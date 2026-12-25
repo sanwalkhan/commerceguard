@@ -1,7 +1,8 @@
 import { formatDate, humanize, safeUrl } from "@/lib/format";
-import { mainNotices } from "@/lib/recall";
+import { mainNotices, officiallyListed } from "@/lib/recall";
 import type { RecallFinding, RecallMatch } from "@/lib/views";
 import { recallEntrySchema, type RecallCheckResponse } from "../pricemend/schemas";
+import { OFFICIAL_KEY, type OfficialReads } from "./official";
 import { evidence, fact, strings } from "./shared";
 
 type Dict = Record<string, unknown>;
@@ -25,6 +26,7 @@ export function findMatches(response: Dict, model?: string | null): RecallMatch[
   const lists = ["recalls", "matches", "results", ...Object.keys(response)];
   const key = lists.find((k) => Array.isArray(response[k]) && (response[k] as unknown[]).some(looksLikeRecall));
   if (!key) return [];
+  const official = response[OFFICIAL_KEY] as OfficialReads | undefined;
   return (response[key] as unknown[]).filter(looksLikeRecall).flatMap((outer) => {
     const merged = isDict(outer.recall) ? { ...outer, ...outer.recall } : outer;
     const parsed = recallEntrySchema.safeParse(merged);
@@ -44,6 +46,7 @@ export function findMatches(response: Dict, model?: string | null): RecallMatch[
         match: (level as string | undefined) ?? null,
         reasons,
         modelListed: sameModel(model, [isDict(outer.matched) ? outer.matched.model : null, ...reasons.map((v) => /\blists (?:the |this )?model ([^\s,;]+)/i.exec(v)?.[1])]),
+        official: (official && plainModel(official.model) === plainModel(model) && official.notices[r.number ?? ""]) || null,
         hazards: r.hazards ?? [],
         remedies: r.remedies ?? [],
         models: r.models ?? [],
@@ -55,13 +58,14 @@ export function findMatches(response: Dict, model?: string | null): RecallMatch[
   });
 }
 
-export const listsModel = (m: RecallMatch) => m.modelListed;
+const leavesOut = (m: RecallMatch) => m.official?.status === "EXCLUDED";
+export const listsModel = (m: RecallMatch) => !leavesOut(m) && (m.modelListed || m.official?.status === "LISTED");
 
 /**
  * Puts the best evidence first. Pricemend can list a notice that only shares
  * words with the product above one that lists its exact model number.
  */
-const rank = (m: RecallMatch) => (m.match === "exact" || m.match === "strong" ? 0 : listsModel(m) ? 1 : 2);
+const rank = (m: RecallMatch) => (officiallyListed(m) ? -1 : leavesOut(m) ? 3 : m.match === "exact" || m.match === "strong" ? 0 : listsModel(m) ? 1 : 2);
 
 /**
  * Takes the most serious signal when signals disagree, and never reads a missing
@@ -109,17 +113,33 @@ const MODEL_ONLY = {
   nextStep: "Hold the product back. Open the notice, look for your brand and model, and check any serial numbers or dates it gives.",
 };
 
+/** Pricemend had a possible match, and the agency's own notice settles it. */
+const LISTED = {
+  explanation: "The official notice lists this brand and model. Pricemend had it as a possible match only.",
+  nextStep: "Stop selling or using it. Open the official notice and check the serial number or date code, because some recalls cover only part of a model.",
+};
+const EXCLUDED = {
+  headline: "The official notice leaves this model out",
+  explanation: "A recall covers similar products, but the notice says this model number isn't included. That isn't proof it's safe.",
+  nextStep: "Read the full model number on the label, and check it against the notice before you list it.",
+};
+
 export function interpretRecall(r: RecallCheckResponse, model?: string | null): RecallFinding {
-  const outcome = recallOutcome(r);
+  const reported = recallOutcome(r);
   const matches = findMatches(r, model).sort((a, b) => rank(a) - rank(b));
-  const modelOnly = outcome === "POSSIBLE" && matches.some(listsModel);
+  const firm = matches.filter((m) => m.match === "exact" || m.match === "strong");
+  const listed = reported === "POSSIBLE" && matches.some(officiallyListed);
+  // Only when nothing else ties the product to a recall. A matching barcode always stands.
+  const excluded = !matches.some(officiallyListed) && matches.some(leavesOut) && (reported === "POSSIBLE" || (reported === "CONFIRMED" && firm.length > 0 && firm.every((m) => m.match === "strong" && leavesOut(m))));
+  const outcome = listed ? "CONFIRMED" : excluded ? "POSSIBLE" : reported;
+  const modelOnly = outcome === "POSSIBLE" && !excluded && matches.some(listsModel);
   const store = r.store_return;
   const remedy = isDict(r.remedy) ? r.remedy : null;
   const text = (v: unknown) => strings(v).join("; ") || null;
   return {
     outcome,
     ...COPY[outcome],
-    ...(modelOnly ? MODEL_ONLY : {}),
+    ...(modelOnly ? MODEL_ONLY : listed ? LISTED : excluded ? EXCLUDED : {}),
     confidence: r.best_match ?? null,
     verdict: r.resale?.verdict ?? null,
     matches,

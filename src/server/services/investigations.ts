@@ -6,11 +6,13 @@ import { Prisma } from "@/generated/prisma/client";
 import { dutyCurrency } from "@/lib/countries";
 import { listWords, missingFor, parseStoredInput, type Check, type createInvestigationSchema, type InvestigationInput } from "@/lib/input";
 import type { CheckResult, Evidence, FindingByCheck, InvestigationEvent, InvestigationView } from "@/lib/views";
+import { checkOfficial } from "../cpsc";
 import { db } from "../db";
 import { AppError, toAppError } from "../errors";
 import { interpretDuty } from "../interpret/duty";
 import { interpretEligibility } from "../interpret/eligibility";
 import { interpretPolicy } from "../interpret/policy";
+import { OFFICIAL_KEY } from "../interpret/official";
 import { interpretRecall } from "../interpret/recall";
 import { log } from "../logger";
 import type { PricemendClient } from "../pricemend/client";
@@ -110,6 +112,12 @@ export function interpret<C extends Check>(check: C, raw: unknown, input: Invest
   return build() as FindingByCheck[C];
 }
 
+/** "Show full response" is Pricemend's answer alone. */
+function withoutOfficial(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || !(OFFICIAL_KEY in raw)) return raw;
+  return Object.fromEntries(Object.entries(raw).filter(([key]) => key !== OFFICIAL_KEY));
+}
+
 type Outcome =
   | { status: "SUCCEEDED"; raw: Prisma.InputJsonValue; finding: FindingByCheck[Check] }
   | { status: "INSUFFICIENT_INPUT"; message: string }
@@ -122,7 +130,8 @@ async function runCheck(check: Check, calls: Calls): Promise<Outcome & { duratio
   const missing = missingFor(check, input);
   if (missing.length) return done({ status: "INSUFFICIENT_INPUT", message: `Not checked. Add ${listWords(missing)}.` });
   try {
-    const raw = await call(check, calls);
+    const answer = await call(check, calls);
+    const raw = check === "RECALL" ? (await checkOfficial([{ raw: answer, model: input.model, brand: input.brand }]))[0] : answer;
     return done({ status: "SUCCEEDED", raw: raw as Prisma.InputJsonValue, finding: interpret(check, raw, input) });
   } catch (error) {
     const appError = toAppError(error);
@@ -257,7 +266,7 @@ function toResult(check: Check, stored: Stored, input: InvestigationInput): Chec
     const evidence = stored.evidence
       .filter((e) => e.check === check)
       .map(({ claim, quote, url, sourceName, confidence, readOn }) => ({ claim, quote, url, sourceName, confidence, readOn }));
-    return { ...base, status: "SUCCEEDED", finding: { ...finding, evidence }, raw: row.raw } as CheckResult;
+    return { ...base, status: "SUCCEEDED", finding: { ...finding, evidence }, raw: withoutOfficial(row.raw) } as CheckResult;
   } catch (error) {
     log.error("result.unreadable", { investigationId: stored.id, check, error });
     return { ...base, status: "FAILED", code: "INTERNAL", message: "This stored result can't be read by the current version. Run the check again." } as CheckResult;
@@ -283,7 +292,19 @@ function toView(stored: Stored): InvestigationView {
 
 export async function getInvestigation(userId: string, id: string): Promise<InvestigationView | null> {
   const stored = await db().investigation.findFirst({ where: { id, userId }, include: RESULTS });
-  return stored ? toView(stored) : null;
+  if (!stored) return null;
+  const { recall } = stored;
+  // Records made before official notices were read get them once, without a new Pricemend call.
+  if (recall?.raw && (recall.outcome === "CONFIRMED" || recall.outcome === "POSSIBLE")) {
+    const input = parseStoredInput(stored.input);
+    const [raw] = await checkOfficial([{ raw: recall.raw, model: input.model, brand: input.brand }]);
+    if (raw !== recall.raw) {
+      const { outcome } = interpretRecall(recallCheckSchema.parse(raw), input.model);
+      await db().recallResult.updateMany({ where: { investigationId: id, NOT: { raw: { equals: Prisma.DbNull } } }, data: { raw: raw as Prisma.InputJsonValue, outcome } });
+      Object.assign(recall, { raw, outcome });
+    }
+  }
+  return toView(stored);
 }
 
 export async function deleteInvestigation(userId: string, id: string) {

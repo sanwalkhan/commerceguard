@@ -2,7 +2,7 @@ import { ExternalLink } from "lucide-react";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatDateTime, formatMoney, hostOf, humanize, plural } from "@/lib/format";
 import { CHECK_LABELS, type Check } from "@/lib/input";
-import { mainNotices } from "@/lib/recall";
+import { mainNotices, officiallyListed } from "@/lib/recall";
 import type { Answer, CheckResult, DutyFinding, EligibilityFinding, Evidence, Fact, PolicyFinding, RecallFinding, Tone } from "@/lib/views";
 import { Explain, Panel, Status, ToneIcon, toneSoft } from "./primitives";
 import { cn } from "@/lib/utils";
@@ -201,7 +201,7 @@ function RecallBody({ f }: { f: RecallFinding }) {
     <>
       <KeyFigures
         items={[
-          { label: "Match strength", value: f.confidence ? (MATCH[f.confidence] ?? humanize(f.confidence)) : f.outcome === "NONE_FOUND" ? "No match" : "Not stated" },
+          { label: f.matches.some((m) => m.official) ? "Pricemend's match" : "Match strength", value: f.confidence ? (MATCH[f.confidence] ?? humanize(f.confidence)) : f.outcome === "NONE_FOUND" ? "No match" : "Not stated" },
           { label: "Resale verdict", value: f.verdict ? humanize(f.verdict) : "Not stated" },
         ]}
       />
@@ -213,6 +213,7 @@ function RecallBody({ f }: { f: RecallFinding }) {
               { label: "Agency", value: m.agency },
               { label: "Recall date", value: formatDate(m.recallDate) },
               { label: "Recall number", value: m.number },
+              ...(m.official && m.official.status !== "NOT_LISTED" ? [{ label: "What the notice says", value: `${officiallyListed(m) ? "Lists this brand and model." : m.official.status === "LISTED" ? "Lists this model number, but not this brand." : "Says this model isn't included."}${m.official.quote ? ` “${m.official.quote}”` : ""}` }] : []),
               { label: "Product", value: m.product },
               ...(m.models.length ? [{ label: "Models", value: m.models.join(", ") }] : []),
               ...(m.soldAt.length ? [{ label: "Sold at", value: m.soldAt.join("; ") }] : []),
