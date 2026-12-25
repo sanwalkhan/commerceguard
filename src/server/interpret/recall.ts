@@ -93,7 +93,7 @@ const COPY = {
     tone: "neutral",
     headline: "No matching recall found",
     explanation: "Nothing matched in the recall data Pricemend holds. That does not prove the product is safe: a recall may be new, listed under another name, or issued by an agency Pricemend doesn't cover.",
-    nextStep: "Check again before listing. A barcode or model number gives a firmer answer than a name.",
+    nextStep: "Check again before listing. The firmest answer comes from a barcode, or the brand and model together.",
   },
   UNCLEAR: {
     tone: "neutral",

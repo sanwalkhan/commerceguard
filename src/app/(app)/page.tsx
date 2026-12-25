@@ -7,7 +7,7 @@ import { Badge, EmptyState, PageHeader, Panel, PanelHeading } from "@/components
 import { Button } from "@/components/ui/button";
 import { formatDate, plural } from "@/lib/format";
 import { lastConnection } from "@/server/services/health";
-import { overview, totals } from "@/server/services/investigations";
+import { overview, totals, type AttentionItem } from "@/server/services/investigations";
 import { usageSummary } from "@/server/services/usage";
 import { requireUser } from "@/server/user";
 
@@ -26,6 +26,19 @@ const ACTIONS = [
   { href: "/assistant", icon: MessageSquareText, title: "Ask the assistant", text: "Put a question in your own words" },
 ];
 
+function Attention({ items }: { items: AttentionItem[] }) {
+  return (
+    <ul className="divide-y">
+      {items.map((a) => (
+        <li key={`${a.id}-${a.kind}`} className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-5 py-3.5 hover:bg-raised">
+          <Link href={a.kind === "STOCK" ? `/stock/${a.id}` : `/investigations/${a.id}`} className="min-w-0 rounded-sm font-medium break-words after:absolute after:inset-0">{a.title}</Link>
+          {a.kind === "STOCK" ? <Badge tone="critical">{plural(a.count ?? 0, "product")} not to sell</Badge> : a.kind === "DEADLINE" ? <Badge tone="caution">Act by {formatDate(a.deadline)}</Badge> : <Badge tone={KIND[a.kind].tone}>{KIND[a.kind].text}</Badge>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default async function DashboardPage() {
   const user = await requireUser();
   const [{ total, lists, recent, attention }, counts, usage, connection] = await Promise.all([overview(user.id), totals(user.id), usageSummary(user.id), lastConnection(user.id)]);
@@ -33,7 +46,7 @@ export default async function DashboardPage() {
   const metrics = [
     { label: "Investigations", value: number(counts.investigations), href: "/investigations" },
     { label: "Return checks", value: number(counts.returns), href: "/investigations?check=ELIGIBILITY" },
-    { label: "Possible or confirmed recalls", value: number(counts.recallMatches), // Matches inside stock lists aren't in the history, so the link would show fewer than the number.
+    { label: "Products with recall matches", value: number(counts.recallMatches), // Matches inside stock lists aren't in the history, so the link would show fewer than the number.
       href: counts.listedMatches ? null : "/investigations?result=attention" },
     { label: "Tariff checks", value: number(counts.tariffs), href: "/investigations?check=DUTY" },
     { label: `API requests, ${usage.days} days`, value: number(usage.total), href: "/usage" },
@@ -75,14 +88,15 @@ export default async function DashboardPage() {
                 {attention.length === 0 ? (
                   <p className="px-5 py-5 text-ink-2">Nothing right now. Recall matches and return deadlines in the next 14 days appear here.</p>
                 ) : (
-                  <ul className="divide-y">
-                    {attention.slice(0, 6).map((a) => (
-                      <li key={`${a.id}-${a.kind}`} className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-5 py-3.5 hover:bg-raised">
-                        <Link href={a.kind === "STOCK" ? `/stock/${a.id}` : `/investigations/${a.id}`} className="min-w-0 rounded-sm font-medium break-words after:absolute after:inset-0">{a.title}</Link>
-                        {a.kind === "STOCK" ? <Badge tone="critical">{plural(a.count ?? 0, "product")} not to sell</Badge> : a.kind === "DEADLINE" ? <Badge tone="caution">Act by {formatDate(a.deadline)}</Badge> : <Badge tone={KIND[a.kind].tone}>{KIND[a.kind].text}</Badge>}
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <Attention items={attention.slice(0, 6)} />
+                    {attention.length > 6 && (
+                      <details className="border-t">
+                        <summary className="cursor-pointer px-5 py-3 text-sm text-link hover:bg-raised">Show {attention.length - 6} more</summary>
+                        <div className="border-t"><Attention items={attention.slice(6)} /></div>
+                      </details>
+                    )}
+                  </>
                 )}
               </Panel>
               <Panel aria-labelledby="recent">

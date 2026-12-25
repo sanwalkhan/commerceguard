@@ -6,7 +6,7 @@ export default function NotFound() {
     <main className="mx-auto max-w-xl px-5 py-24">
       <h1 className="text-xl font-semibold">There&apos;s nothing at this address</h1>
       <p className="mt-2 mb-6 text-ink-2">The record may have been deleted, or the link may be mistyped.</p>
-      <Button asChild><Link href="/">Go to overview</Link></Button>
+      <Button asChild><Link href="/">Go to dashboard</Link></Button>
     </main>
   );
 }

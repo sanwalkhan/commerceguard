@@ -16,7 +16,7 @@ export function CallChart({ data }: { data: DayBucket[] }) {
           <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[2px] bg-critical-mark" />Failed</span>
         </span>
       </figcaption>
-      <div className="h-56" aria-hidden>
+      <div className="h-56 overflow-x-clip" aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart accessibilityLayer={false} data={data} margin={{ top: 4, right: 0, bottom: 0, left: -24 }} barCategoryGap="28%">
             <CartesianGrid vertical={false} stroke="var(--color-line)" />

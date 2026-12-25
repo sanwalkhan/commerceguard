@@ -29,9 +29,9 @@ export default async function SettingsPage() {
           <h2 className="font-semibold">Configuration</h2>
           <p className="mt-1 text-sm text-ink-3">Set by whoever runs the server. Keys and passwords can&apos;t be viewed or changed here.</p>
           <ul className="mt-2 divide-y">
-            {rows.map(([label, ok, text]) => <li key={label} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[13rem_1fr]"><Status tone={ok ? "good" : "caution"}>{label}</Status><span className="text-ink-2">{text}</span></li>)}
-            <li className="grid gap-x-6 py-3 sm:grid-cols-[13rem_1fr]"><span className="text-sm text-ink-3">Pricemend API</span><span className="break-all text-ink-2">{c.pricemendUrl}</span></li>
-            <li className="grid gap-x-6 py-3 sm:grid-cols-[13rem_1fr]"><span className="text-sm text-ink-3">Pricemend MCP</span><span className="break-all text-ink-2">{c.mcpUrl}</span></li>
+            {rows.map(([label, ok, text]) => <li key={label} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[13rem_minmax(0,1fr)]"><Status tone={ok ? "good" : "caution"}>{label}</Status><span className="text-ink-2">{text}</span></li>)}
+            <li className="grid gap-x-6 py-3 sm:grid-cols-[13rem_minmax(0,1fr)]"><span className="text-sm text-ink-3">Pricemend API</span><span className="break-all text-ink-2">{c.pricemendUrl}</span></li>
+            <li className="grid gap-x-6 py-3 sm:grid-cols-[13rem_minmax(0,1fr)]"><span className="text-sm text-ink-3">Pricemend MCP</span><span className="break-all text-ink-2">{c.mcpUrl}</span></li>
           </ul>
         </Panel>
         <Panel className="p-5"><ConnectionCheck /></Panel>

@@ -85,7 +85,7 @@ export function ConnectionCheck() {
           <>
             <ul className="mt-4 divide-y border-t">
               {state.probes.map((p) => (
-                <li key={p.name} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[13rem_1fr_auto]">
+                <li key={p.name} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
                   <Status tone={p.ok ? "good" : "critical"}>{p.name}</Status>
                   <span className="text-ink-2">{p.detail}</span>
                   <span className="text-sm text-ink-3 tabular-nums">{formatDuration(p.durationMs)}</span>

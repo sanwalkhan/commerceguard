@@ -37,10 +37,10 @@ export const htsSearch = {
 };
 
 export const recallConfirmed = {
-  recalled: true, best_match: "strong", resale: { verdict: "do_not_sell", why: "Brand and model match.", law: "Example Act" }, remedy: { offers: ["Refund"], contact: "555-0100", notice: "https://recalls.example/00-000" },
+  recalled: true, best_match: "strong", resale: { verdict: "do_not_sell", why: "Brand and model match.", law: "Example Act" }, remedy: { offers: ["Refund"], contact: "555-0100, or register the product with its serial number and a dated photograph at https://support.recalls.example/s/product-registration-and-replacement-request-form", notice: "https://recalls.example/00-000" },
   coverage: { not_covered: "Meat and poultry are not checked." },
   recalls: [{
-    confidence: "strong", models: ["HW-10"], sold_at: ["Online"], consumer_contact: "555-0100", reasons: ["Brand and model number match"],
+    confidence: "strong", models: ["HW-10"], sold_at: ["Online"], consumer_contact: "555-0100, or register the product with its serial number and a dated photograph at https://support.recalls.example/s/product-registration-and-replacement-request-form", reasons: ["Brand and model number match"],
     id: "cpsc:00-000", source: "cpsc", number: "00-000", recall_date: "2026-10-02", title: "Emberline recalls hand warmers", product: "Rechargeable hand warmer",
     firms: ["Emberline"], hazards: ["The battery can overheat."], remedies: ["Stop using it and ask for a refund."], units: "1200", url: "https://recalls.example/00-000", classification: null, source_name: "U.S. Consumer Product Safety Commission", page: null,
   }],

@@ -438,17 +438,20 @@ export async function overview(userId: string) {
 
 export type Totals = { investigations: number; returns: number; recallMatches: number; listedMatches: number; tariffs: number };
 
-/** Dashboard counts. Each one is a count of stored records, never an estimate. */
+/** Dashboard counts. Each one is a count of stored records, never an estimate. A product found in several checks counts once. */
 export async function totals(userId: string): Promise<Totals> {
   const matched = { outcome: { in: ["CONFIRMED", "POSSIBLE"] } };
+  const identity = { name: true, brand: true, model: true, upc: true } as const;
+  const key = (p: { name: string | null; brand: string | null; model: string | null; upc: string | null }) =>
+    (p.model ? [p.brand, p.model] : p.upc ? [p.upc] : [p.brand, p.name]).map((v) => (v ?? "").trim().toLowerCase()).join("|");
   const [investigations, returns, recalls, listed, tariffs] = await Promise.all([
     db().investigation.count({ where: { userId } }),
     db().investigation.count({ where: { userId, checks: { has: "ELIGIBILITY" } } }),
-    db().investigation.count({ where: { userId, purgedAt: null, recall: { is: matched } } }),
-    db().stockItem.count({ where: { ...matched, list: { userId, purgedAt: null } } }),
+    db().investigation.findMany({ where: { userId, purgedAt: null, recall: { is: matched } }, select: { product: { select: identity } } }),
+    db().stockItem.findMany({ where: { ...matched, list: { userId, purgedAt: null } }, select: identity }),
     db().investigation.count({ where: { userId, checks: { has: "DUTY" } } }),
   ]);
-  return { investigations, returns, recallMatches: recalls + listed, listedMatches: listed, tariffs };
+  return { investigations, returns, recallMatches: new Set([...recalls.flatMap((r) => (r.product ? [r.product] : [])), ...listed].map(key)).size, listedMatches: listed.length, tariffs };
 }
 
 export type SavedProduct = { id: string; title: string; detail: string; checks: number; latest: InvestigationSummary | null };

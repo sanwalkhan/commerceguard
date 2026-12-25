@@ -72,6 +72,8 @@
 
 @layer base {
   * { border-color: var(--color-line); }
+  /* A grid without columns sizes to its longest line. Let it shrink, so long text wraps instead of widening the page. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
   html {
     scroll-padding-top: 5rem; color-scheme: light; -webkit-text-size-adjust: 100%; }
   html[data-theme="dark"] { color-scheme: dark; }

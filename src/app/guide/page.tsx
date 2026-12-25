@@ -53,7 +53,7 @@ function Step({ title, page, href, calls, children, expect }: { title: string; p
 
 const Inputs = ({ items }: { items: [string, string][] }) => (
   <dl className="divide-y">
-    {items.map(([k, v]) => <div key={k} className="grid gap-x-6 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-sm text-ink-3">{k}</dt><dd>{v}</dd></div>)}
+    {items.map(([k, v]) => <div key={k} className="grid gap-x-6 py-2 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt className="text-sm text-ink-3">{k}</dt><dd>{v}</dd></div>)}
   </dl>
 );
 
@@ -147,7 +147,7 @@ export default function GuidePage() {
           <Part id="pages">
             <dl className="divide-y">
               {PAGES.map(([href, name, text]) => (
-                <div key={href} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[11rem_1fr]">
+                <div key={href} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
                   <dt><Link href={href} className="rounded-sm text-link underline underline-offset-2">{name}</Link></dt>
                   <dd className="text-ink-2">{text}</dd>
                 </div>
@@ -159,13 +159,13 @@ export default function GuidePage() {
             <h3 className="font-semibold">Recalls</h3>
             <dl className="divide-y">
               {RESULTS.map(([tone, name, text]) => (
-                <div key={name} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[11rem_1fr]"><dt><Status tone={tone}>{name}</Status></dt><dd className="text-ink-2">{text}</dd></div>
+                <div key={name} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt><Status tone={tone}>{name}</Status></dt><dd className="text-ink-2">{text}</dd></div>
               ))}
             </dl>
             <h3 className="pt-3 font-semibold">Returns and duty</h3>
             <dl className="divide-y">
               {TERMS.map(([name, text]) => (
-                <div key={name} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[11rem_1fr]"><dt>{name}</dt><dd className="text-ink-2">{text}</dd></div>
+                <div key={name} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt>{name}</dt><dd className="text-ink-2">{text}</dd></div>
               ))}
             </dl>
           </Part>

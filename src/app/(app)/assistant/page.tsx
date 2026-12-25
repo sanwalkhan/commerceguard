@@ -17,7 +17,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   const [conversations, current] = await Promise.all([listConversations(user.id), c ? getConversation(user.id, c) : null]);
   const enabled = configuration().openaiKey;
   return (
-    <> 
+    <>
       <PageHeader title="Commerce assistant" actions={current && <><Button asChild variant="secondary"><Link href="/assistant">New conversation</Link></Button><ConfirmButton path={`/api/assistant/${current.id}`} label="Delete" confirmLabel="Delete" question="Delete this conversation?" detail="Your questions and its answers are removed. This can't be undone." done="Conversation deleted" then="/assistant" /></>}>
         Ask about returns, recalls, store policies or import duty in your own words. It looks things up with Pricemend first, and holds back an answer that doesn&apos;t match.
       </PageHeader>

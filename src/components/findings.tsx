@@ -14,7 +14,7 @@ export function Facts({ items, className }: { items: Fact[]; className?: string 
   return (
     <dl className={cn("divide-y", className)}>
       {items.map((f, i) => (
-        <div key={i} className="grid gap-x-6 gap-y-0.5 py-2.5 sm:grid-cols-[11rem_1fr]">
+        <div key={i} className="grid gap-x-6 gap-y-0.5 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <dt className="text-sm text-ink-3">{f.label}</dt>
           <dd className="min-w-0 break-words">{f.value === null ? NOT_STATED : /^https?:\/\/\S+$/.test(f.value) ? <SourceLink url={f.value} /> : f.value}</dd>
         </div>
@@ -76,7 +76,7 @@ function EvidenceList({ items }: { items: Evidence[] }) {
       ) : (
         <ul className="divide-y">
           {items.map((e, i) => (
-            <li key={i} className="grid gap-x-6 gap-y-2 py-3.5 sm:grid-cols-[11rem_1fr]">
+            <li key={i} className="grid gap-x-6 gap-y-2 py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
               <div className="text-sm">
                 <p className="text-ink-2">{e.claim}</p>
                 {e.readOn && <p className="mt-0.5 text-ink-3">Read {formatDate(e.readOn)}</p>}

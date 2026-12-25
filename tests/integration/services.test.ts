@@ -161,6 +161,12 @@ describe.skipIf(!url)("services", async () => {
     expect((await investigations.listProducts(other)).total).toBe(0);
   });
 
+  it("counts a recalled product once, however many checks or lists it is in", async () => {
+    for (let i = 0; i < 2; i++) await run(["RECALL"], { productName: "Hand warmer", brand: "Emberline", model: "HW-10" });
+    await stock.createStockList(userId, createStockSchema.parse({ idempotencyKey: crypto.randomUUID(), name: "a", currency: "USD", rows: [{ name: "Warmer", brand: "EMBERLINE", model: "hw-10" }] }));
+    expect(await investigations.totals(userId)).toMatchObject({ investigations: 2, recallMatches: 1, listedMatches: 1 });
+  });
+
   it("keeps one saved product however often it is checked", async () => {
     for (let i = 0; i < 2; i++) await run(["RECALL"], { productName: "Hand warmer", brand: "Emberline", model: "HW-10" });
     const { items, total } = await investigations.listProducts(userId, { query: "hw-10" });

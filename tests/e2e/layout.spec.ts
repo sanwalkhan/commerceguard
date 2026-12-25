@@ -20,9 +20,11 @@ test.beforeAll(async ({ browser }) => {
     checks: ["ELIGIBILITY", "RECALL", "DUTY", "POLICY"],
     input: { retailerId: "northline_us", retailerName: "Northline", purchaseDate: "2026-12-01", productName: "Hand warmer with a deliberately long name that has to wrap on small screens", brand: "Emberline", model: "HW-10", htsCode: "8518.30.20.00", customsValue: 10000, origin: "VN" },
   });
-  const list = await post("/api/stock", { idempotencyKey: crypto.randomUUID(), name: "December stock", currency: "USD", rows: [{ name: "Hand warmer", brand: "Emberline", model: "HW-10", quantity: 12, unitCost: 40, unitPrice: 65 }, { name: "Heated warmer", brand: "Brill", quantity: 3 }] });
-  const chat = await post("/api/assistant", { message: "Can I return a camera to Northline?" });
-  routes.push(`/stock/${list.id}`, `/investigations/${report.id}`, `/investigations/new?from=${report.id}`, `/assistant?c=${chat.conversationId}`);
+  const list = await post("/api/stock", { idempotencyKey: crypto.randomUUID(), name: "December stock for the Karachi warehouse and both shop floors, second count", currency: "USD", rows: [{ name: "Hand warmer", brand: "Emberline", model: "HW-10", quantity: 12, unitCost: 40, unitPrice: 65 }, { name: "Heated warmer", brand: "Brill", quantity: 3 }] });
+  // Real questions and records run long, and that is what used to push the page sideways.
+  const chat = await post("/api/assistant", { message: "I'm a paid Northline Plus member and I bought a camera online on December 1, 2026. Can I still return it, and what would it cost me? https://northline.example/help-topics/return-exchange-policy/for-paid-members-with-a-long-address" });
+  const recall = await post("/api/assistant", { message: "Is the Emberline rechargeable hand warmer model HW-10 recalled, and what should I do with the ones I still have in stock?" });
+  routes.push(`/stock/${list.id}`, `/investigations/${report.id}`, `/investigations/new?from=${report.id}`, `/assistant?c=${chat.conversationId}`, `/assistant?c=${recall.conversationId}`);
   await context.close();
 });
 
