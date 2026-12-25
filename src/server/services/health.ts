@@ -5,6 +5,7 @@ import { toAppError } from "../errors";
 import { leftoverFacts } from "../interpret/shared";
 import { ALLOWED_TOOLS, PricemendMcp } from "../mcp/client";
 import { pricemendFor, recordCall } from "./usage";
+import { accessMode } from "@/lib/session";
 import type { Fact } from "@/lib/views";
 
 export type Probe = { name: string; ok: boolean; detail: string; durationMs: number };
@@ -89,7 +90,7 @@ export function configuration() {
     mcpUrl: env.mcpUrl,
     openaiKey: Boolean(env.OPENAI_API_KEY),
     openaiModel: env.OPENAI_MODEL,
-    password: Boolean(env.APP_PASSWORD && env.SESSION_SECRET),
+    password: accessMode(env) === "password",
     cron: Boolean(env.CRON_SECRET),
     ownerEmail: env.OWNER_EMAIL,
     nonLive: isNonLiveSource(env),

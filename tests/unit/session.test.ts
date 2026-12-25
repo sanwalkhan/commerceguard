@@ -18,7 +18,14 @@ describe("session", () => {
     expect(await verifySession(token, SECRET, "another password")).toBeNull();
     expect(await verifySession(token, "t".repeat(32), PASSWORD)).toBeNull();
   });
-  it("never runs open in production", () => {
+  it("runs open in production only when public access is switched on", () => {
+    const locked = { NODE_ENV: "production", APP_PASSWORD: PASSWORD, SESSION_SECRET: SECRET };
+    expect(accessMode({ ...locked, PUBLIC_ACCESS: "on" })).toBe("open");
+    expect(accessMode({ ...locked, PUBLIC_ACCESS: " On " })).toBe("open");
+    for (const off of ["", "off", "false", "true", "1"]) expect(accessMode({ ...locked, PUBLIC_ACCESS: off })).toBe("password");
+    expect(accessMode({ NODE_ENV: "production", PUBLIC_ACCESS: "off" })).toBe("unconfigured");
+  });
+  it("never runs open in production by default", () => {
     expect(accessMode({ NODE_ENV: "development" })).toBe("open");
     expect(accessMode({ NODE_ENV: "production" })).toBe("unconfigured");
     expect(accessMode({ NODE_ENV: "development", APP_PASSWORD: PASSWORD })).toBe("unconfigured");

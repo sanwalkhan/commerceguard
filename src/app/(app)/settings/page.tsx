@@ -14,7 +14,7 @@ export default async function SettingsPage() {
   const rows: [string, boolean, string][] = [
     ["Pricemend key", c.pricemendKey, c.pricemendKey ? "Set" : "Not set. Add PRICEMEND_API_KEY to read stores beyond Pricemend's examples."],
     ["OpenAI key", c.openaiKey, c.openaiKey ? `Set, using ${c.openaiModel}` : "Not set. Add OPENAI_API_KEY to use the assistant."],
-    ["Sign-in", c.password, c.password ? "Password required" : "Off. Set APP_PASSWORD and SESSION_SECRET before you deploy."],
+    ["Sign-in", c.password, c.password ? "Password required" : "Off. Anyone with this address can use the app. To turn it on, remove PUBLIC_ACCESS and set APP_PASSWORD and SESSION_SECRET."],
     ["Daily clean-up", c.cron, c.cron ? "Protected by CRON_SECRET" : "Not set. Add CRON_SECRET so old Pricemend data is cleared automatically."],
   ];
   return (

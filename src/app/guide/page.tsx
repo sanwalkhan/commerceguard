@@ -118,7 +118,7 @@ export default function GuidePage() {
           </Part>
 
           <Part id="try">
-            <p>You need the password to sign in. All five steps use about 15 Pricemend calls from a limited plan, so please run each one once. The results below were seen on December 25, 2026, and will change as notices and policies do.</p>
+            <p>If the app asks for a password, use the one you were sent. All five steps use about 15 Pricemend calls from a limited plan, so please run each one once. The results below were seen on December 25, 2026, and will change as notices and policies do.</p>
             <ol className="space-y-4">
               <Step title="1. Check a stock list" page="Stock check" href="/stock" calls="4 calls" expect={
                 <ul className="list-disc space-y-1 pl-5 marker:text-ink-3">

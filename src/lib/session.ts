@@ -48,8 +48,13 @@ export async function verifySession(token: string | undefined, secret: string, p
 
 export type AccessMode = "open" | "password" | "unconfigured";
 
-/** Local development may run open. A production build never does. */
-export function accessMode(env: { NODE_ENV?: string; APP_PASSWORD?: string; SESSION_SECRET?: string }): AccessMode {
+/**
+ * Local development may run open. A production build does so only when
+ * PUBLIC_ACCESS is exactly "on": anyone with the address can then run checks and
+ * delete records, so it is meant for short demos.
+ */
+export function accessMode(env: { NODE_ENV?: string; APP_PASSWORD?: string; SESSION_SECRET?: string; PUBLIC_ACCESS?: string }): AccessMode {
+  if (env.PUBLIC_ACCESS?.trim().toLowerCase() === "on") return "open";
   const password = env.APP_PASSWORD?.trim() ?? "";
   const secret = env.SESSION_SECRET?.trim() ?? "";
   if (password.length >= 12 && secret.length >= 32) return "password";

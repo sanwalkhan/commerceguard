@@ -18,6 +18,7 @@ const envSchema = z.object({
   DATABASE_URL: optional(z.string()),
   APP_PASSWORD: optional(z.string().min(12, "APP_PASSWORD must be at least 12 characters")),
   SESSION_SECRET: optional(z.string().min(32, "SESSION_SECRET must be at least 32 characters")),
+  PUBLIC_ACCESS: optional(z.string()),
   OWNER_EMAIL: z.preprocess(blankToUndefined, z.email().default("owner@example.com")),
   CRON_SECRET: optional(z.string().min(16, "CRON_SECRET must be at least 16 characters")),
 });

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Sidebar, TopBar } from "@/components/app-nav";
 import { Notice, Panel } from "@/components/primitives";
+import { accessMode } from "@/lib/session";
 import { getEnv, isNonLiveSource } from "@/server/env";
 import { AppError } from "@/server/errors";
 import { log } from "@/server/logger";
@@ -39,7 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <a href="#main" className="sr-only z-50 rounded-md bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
       <Sidebar />
       <div className="min-w-0 flex-1">
-        <TopBar canSignOut={Boolean(getEnv().APP_PASSWORD)} />
+        <TopBar canSignOut={accessMode(getEnv()) === "password"} />
         <main id="main" className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <div className="mx-auto max-w-[76rem]">
             {isNonLiveSource(getEnv()) && (

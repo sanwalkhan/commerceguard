@@ -50,5 +50,6 @@ Without `APP_PASSWORD` and `SESSION_SECRET`, a production build shows a setup no
 - **Uptime monitor:** `GET /api/live` needs no sign-in and calls nothing.
 - **Logs:** one JSON object per line, with a `requestId` that also appears in error responses.
 - **Automatic checks:** `.github/workflows/ci.yml` runs every test on each push to `main`. It needs no keys.
+- **Open the app for a short demo:** set `PUBLIC_ACCESS=on` and redeploy. Anyone with the address can then run checks, spend your quota and delete records. Remove it and redeploy to lock the app again; the password stays the same.
 - **Sign everyone out:** change `APP_PASSWORD` or `SESSION_SECRET`.
 - **Sign-in limits:** 8 wrong passwords from one address, or 100 overall, in 10 minutes. At the overall limit you wait too.
