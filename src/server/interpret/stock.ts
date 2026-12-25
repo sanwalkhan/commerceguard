@@ -39,10 +39,10 @@ export function readBatch(response: unknown, sent: number): (RecallCheckResponse
   return list.map(readOne);
 }
 
-export function stockFinding(raw: unknown): { outcome: StockOutcome; match: RecallMatch | null; others: RecallMatch[]; modelListed: boolean } {
+export function stockFinding(raw: unknown, model?: string | null): { outcome: StockOutcome; match: RecallMatch | null; others: RecallMatch[]; modelListed: boolean } {
   const parsed = recallCheckSchema.safeParse(raw);
   if (!parsed.success) return { outcome: "FAILED", match: null, others: [], modelListed: false };
-  const f = interpretRecall(parsed.data);
+  const f = interpretRecall(parsed.data, model);
   return { outcome: f.outcome, match: f.matches[0] ?? null, others: f.matches.slice(1), modelListed: f.outcome === "POSSIBLE" && f.matches.some(listsModel) };
 }
 

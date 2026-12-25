@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignInForm } from "@/components/sign-in-form";
 import { accessMode } from "@/lib/session";
@@ -18,6 +19,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       {mode === "password" ? <SignInForm next={target} /> : (
         <p className="mt-2 text-ink-2">Sign-in isn&apos;t set up yet. Set APP_PASSWORD (12 or more characters) and SESSION_SECRET (32 or more) on the server, then restart it. Without them, anyone with this address could spend your API quota.</p>
       )}
+      <p className="mt-6 text-sm text-ink-3">New here? <Link href="/guide" className="rounded-sm text-link underline underline-offset-2">Read the user guide</Link></p>
     </main>
   );
 }

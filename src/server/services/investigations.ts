@@ -100,7 +100,7 @@ export function interpret<C extends Check>(check: C, raw: unknown, input: Invest
           return interpretEligibility(eligibility, input, { policy, asOf: fetchedAt.toISOString().slice(0, 10) });
         }
       case "RECALL":
-        return interpretRecall(recallCheckSchema.parse(raw));
+        return interpretRecall(recallCheckSchema.parse(raw), input.model);
       case "DUTY":
         return interpretDuty(dutySchema.parse(raw), input);
       case "POLICY":

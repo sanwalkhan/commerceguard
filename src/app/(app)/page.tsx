@@ -21,7 +21,7 @@ export default async function OverviewPage() {
       <PageHeader title="Overview" actions={total > 0 && <Button asChild className="lg:hidden"><Link href="/investigations/new">New investigation</Link></Button>} />
       {total + lists === 0 ? (
         <Panel>
-          <EmptyState title="Start with your products" action={<div className="flex flex-wrap gap-2"><Button asChild><Link href="/stock">Check a product list</Link></Button><Button asChild variant="secondary"><Link href="/investigations/new">Check one product</Link></Button><Button asChild variant="ghost"><Link href="/settings">Check connections</Link></Button></div>}>
+          <EmptyState title="Start with your products" action={<div className="flex flex-wrap gap-2"><Button asChild><Link href="/stock">Check a product list</Link></Button><Button asChild variant="secondary"><Link href="/investigations/new">Check one product</Link></Button><Button asChild variant="ghost"><Link href="/guide">Read the user guide</Link></Button></div>}>
             Upload your stock list to see what may be recalled, or enter one item for its recalls, return date and import duty. Every answer shows the source behind it.
           </EmptyState>
         </Panel>

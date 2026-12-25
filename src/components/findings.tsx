@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatDateTime, formatMoney, hostOf, humanize, plural } from "@/lib/format";
 import { CHECK_LABELS, type Check } from "@/lib/input";
+import { mainNotices } from "@/lib/recall";
 import type { Answer, CheckResult, DutyFinding, EligibilityFinding, Evidence, Fact, PolicyFinding, RecallFinding, Tone } from "@/lib/views";
 import { Panel, Status, ToneIcon } from "./primitives";
 import { cn } from "@/lib/utils";
@@ -15,7 +16,7 @@ export function Facts({ items, className }: { items: Fact[]; className?: string 
       {items.map((f, i) => (
         <div key={i} className="grid gap-x-6 gap-y-0.5 py-2.5 sm:grid-cols-[11rem_1fr]">
           <dt className="text-sm text-ink-3">{f.label}</dt>
-          <dd className="min-w-0 break-words">{f.value ?? NOT_STATED}</dd>
+          <dd className="min-w-0 break-words">{f.value === null ? NOT_STATED : /^https?:\/\/\S+$/.test(f.value) ? <SourceLink url={f.value} /> : f.value}</dd>
         </div>
       ))}
     </dl>
@@ -186,6 +187,8 @@ function EligibilityBody({ f, fetchedAt }: { f: EligibilityFinding; fetchedAt: s
 const MATCH: Record<string, string> = { exact: "Exact, by barcode", strong: "Strong, by brand and model", possible: "Possible" };
 
 function RecallBody({ f }: { f: RecallFinding }) {
+  const main = mainNotices(f.outcome, f.matches);
+  const weaker = f.matches.filter((m) => !main.includes(m));
   return (
     <>
       <KeyFigures
@@ -195,7 +198,7 @@ function RecallBody({ f }: { f: RecallFinding }) {
         ]}
       />
       <Section title="What to do next"><p>{f.nextStep}</p>{f.verdictReason.length > 0 && <Facts items={f.verdictReason} className="mt-2" />}</Section>
-      {f.matches.map((m, i) => (
+      {main.map((m, i) => (
         <Section key={m.id ?? i} title={m.title ?? m.product ?? "Recall notice"}>
           <Facts
             items={[
@@ -215,6 +218,19 @@ function RecallBody({ f }: { f: RecallFinding }) {
           />
         </Section>
       ))}
+      {weaker.length > 0 && (
+        <Section title={plural(weaker.length, "weaker match", "weaker matches")} fold>
+          <ul className="divide-y">
+            {weaker.map((m, i) => (
+              <li key={m.id ?? i} className="py-2.5">
+                <p>{m.title ?? m.product ?? "Recall notice"}</p>
+                <p className="mt-0.5 text-sm text-ink-3">{[formatDate(m.recallDate), m.reasons.join(" ")].filter(Boolean).join(". ")}</p>
+                {m.url && <SourceLink url={m.url} />}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
       {(f.outcome === "CONFIRMED" || f.outcome === "POSSIBLE") && f.matches.length === 0 && (
         <Section title="Recall notice"><p className="text-ink-2">Pricemend reported a match but this app couldn&apos;t read the notice from the response. It is in the full response below.</p></Section>
       )}

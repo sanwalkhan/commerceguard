@@ -40,8 +40,8 @@ export function factCards(runs: ToolRun[], today: string): FactCard[] {
         headline: f.headline,
         facts: [
           { label: "Return", value: f.categoryRule.length ? "Depends" : say(f.canReturn) },
-          { label: "Last day to return", value: f.deadline && f.orLater ? `At least ${formatDate(f.deadline)}` : formatDate(f.deadline) },
-          ...(f.categoryRule.length ? [{ label: "The store's rule", value: f.categoryRule.join(" ") }] : []),
+          ...(f.categoryRule.length ? [] : [{ label: "Last day to return", value: f.deadline && f.orLater ? `At least ${formatDate(f.deadline)}` : formatDate(f.deadline) }]),
+          ...(f.categoryRule.length ? [{ label: "The store's rule", value: f.categoryRule.join(" ") }, { label: "What that means here", value: f.explanation }] : []),
           { label: "Price adjustment", value: say(f.canAdjust) },
           ...(f.adjustDeadline ? [{ label: "Last day to ask for it", value: formatDate(f.adjustDeadline) }] : []),
           ...f.fees.slice(0, 2),
@@ -54,7 +54,7 @@ export function factCards(runs: ToolRun[], today: string): FactCard[] {
     if (recall) {
       const parsed = recallCheckSchema.safeParse(recall);
       if (parsed.success) {
-        const f = interpretRecall(parsed.data);
+        const f = interpretRecall(parsed.data, typeof run.args.model === "string" ? run.args.model : null);
         const [first] = f.matches;
         cards.push({
           kind: "recall",

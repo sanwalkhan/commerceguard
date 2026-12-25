@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Activity, FileText, History, LayoutList, Menu, MessageSquareText, PackageSearch, Plus, RotateCcw, Settings, ShieldAlert, Ship, X } from "lucide-react";
+import { Activity, BookOpen, FileText, History, LayoutList, Menu, MessageSquareText, PackageSearch, Plus, RotateCcw, Settings, ShieldAlert, Ship, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,7 @@ const GROUPS = [
       { href: "/investigations", label: "History", icon: History },
       { href: "/usage", label: "API usage", icon: Activity },
       { href: "/settings", label: "Settings", icon: Settings },
+      { href: "/guide", label: "User guide", icon: BookOpen },
     ],
   },
 ];

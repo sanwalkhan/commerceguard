@@ -207,3 +207,13 @@ test("clears stored Pricemend data on request", async ({ page }) => {
   await open(page, "/investigations");
   await expect(page.getByText("Recalls cleared").first()).toBeVisible();
 });
+
+test("the guide's sample list works when pasted, on a wide or narrow screen", async ({ page }) => {
+  await open(page, "/guide");
+  const sample = await page.getByLabel("Sample stock list").textContent();
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await open(page, "/stock");
+  await page.getByLabel(/Or paste rows/).fill(sample!);
+  await expect(page.getByText("4 products ready")).toBeVisible();
+});

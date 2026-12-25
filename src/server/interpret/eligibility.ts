@@ -132,6 +132,16 @@ function describe(r: EligibilityResponse, w: Window, canAdjust: Answer, adjustDe
   return { outcome: "UNKNOWN", tone: "neutral", headline: "Whether it can be returned isn't known", explanation: r.note ?? w.basis ?? "Pricemend did not return a decision for this purchase. Check with the store." } as const;
 }
 
+/** The latest date the category's rule could mean, from the longest number of days it names. */
+function categoryEnd(rules: string[], purchased: string | null | undefined, asOf: string): string {
+  const days = Math.max(0, ...rules.flatMap((s) => [...s.matchAll(/\b(\d{1,3})[ -]days?\b/gi)].map((m) => Number(m[1]))));
+  if (!days || !purchased) return "";
+  const end = addDays(purchased, days);
+  return end < asOf
+    ? `It has probably closed: the longest period in the rule, ${plural(days, "day")}, ended ${formatDate(end)}. `
+    : `The longest period in the rule, ${plural(days, "day")}, ends ${formatDate(end)}. `;
+}
+
 export function interpretEligibility(r: EligibilityResponse, input: InvestigationInput, context: EligibilityContext = {}): EligibilityFinding {
   const policy = context.policy ?? null;
   const asOf = context.asOf ?? new Date().toISOString().slice(0, 10);
@@ -166,7 +176,7 @@ export function interpretEligibility(r: EligibilityResponse, input: Investigatio
     hasCategories && !r.item_category && "This store has a window per category. Add the category for a firmer answer.",
     input.category && !r.item_category && !categoryRule.length && `The category “${input.category}” was not used: Pricemend holds no separate window for it at this store. Check the exceptions.`,
     !input.condition && "No condition was given. Opened or used items may be refused or charged a fee.",
-    !input.member && policy?.member_window_days != null && `Paid members get ${plural(policy.member_window_days, "day")}${policy.member_tier ? ` (${policy.member_tier})` : ""}. This answer assumes you aren't one.`,
+    !input.member && policy?.member_window_days != null && `Paid members get ${plural(policy.member_window_days, "day")}${policy.member_tier ? ` (${policy.member_tier.replace(/\s*\(\d+ days\)$/i, "")})` : ""}. This answer assumes you aren't one.`,
     input.member && policy && policy.member_window_days == null && "Pricemend holds no member window for this store, so the standard one was used.",
   ].filter((v): v is string => typeof v === "string");
 
@@ -176,7 +186,7 @@ export function interpretEligibility(r: EligibilityResponse, input: Investigatio
           outcome: "UNKNOWN" as const,
           tone: "caution" as const,
           headline: `This store has its own rule for ${input.category!.toLowerCase()}`,
-          explanation: `${base.deadline ? `Most items can be returned until ${formatDate(base.deadline)}, but` : "Most items can be returned, but"} that date may not apply here. Read the rule below before you act.`,
+          explanation: `${categoryEnd(categoryRule, r.purchased, asOf)}${base.deadline ? `Most items can be returned until ${formatDate(base.deadline)}, but` : "Most items can be returned, but"} that date may not apply here. Read the rule below before you act.`,
         }
       : describe(r, window, canAdjust, adjustDeadline, exceptions.length > 0, orLater)),
     confidence,

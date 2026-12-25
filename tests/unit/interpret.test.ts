@@ -5,6 +5,7 @@ import { interpretEligibility, rulesForCategory } from "@/server/interpret/eligi
 import { interpretPolicy } from "@/server/interpret/policy";
 import { findMatches, interpretRecall } from "@/server/interpret/recall";
 import { dutySchema, eligibilitySchema, recallCheckSchema, retailerSchema } from "@/server/pricemend/schemas";
+import { mainNotices } from "@/lib/recall";
 import * as fx from "../fixtures/pricemend";
 
 const input = (over = {}) => investigationInputSchema.parse({ origin: "VN", customsValue: 10000, ...over });
@@ -92,6 +93,7 @@ describe("return window against price-match window", () => {
     const at = (category?: string) => interpretEligibility(eligibilitySchema.parse(fx.harborEligibility("2026-10-20", "2026-12-24")), input({ category }), { policy: retailerSchema.parse(fx.harbor), asOf: "2026-12-24" });
     expect(at("electronics")).toMatchObject({ outcome: "UNKNOWN", tone: "caution", canReturn: "unknown", deadline: null, categoryRule: ["Electronics are 30 days and phones 14."] });
     expect(at("electronics").headline).toBe("This store has its own rule for electronics");
+    expect(at("electronics").explanation).toMatch(/^It has probably closed: the longest period in the rule, 30 days, ended Nov 19, 2026\./);
     expect(at("mobile phone").categoryRule).toHaveLength(1);
     expect(at("towels")).toMatchObject({ outcome: "RETURN_OPEN", deadline: "2027-01-18", categoryRule: [] });
     expect(at()).toMatchObject({ outcome: "RETURN_OPEN", categoryRule: [] });
@@ -189,5 +191,15 @@ describe("policy", () => {
 
   it("says so when the plan returns only a name", () => {
     expect(interpretPolicy(retailerSchema.parse({ id: "x_us", name: "X" })).outcome).toBe("PARTIAL");
+  });
+});
+
+describe("which notices are shown in full", () => {
+  const m = (title: string, match: string) => ({ ...findMatches(fx.recallConfirmed)[0]!, title, match });
+  it("keeps weaker matches out of the way once one is firm, but not before", () => {
+    const list = [m("a", "strong"), m("b", "possible"), m("c", "possible")];
+    expect(mainNotices("CONFIRMED", list).map((x) => x.title)).toEqual(["a"]);
+    expect(mainNotices("POSSIBLE", list.slice(1)).map((x) => x.title)).toEqual(["b", "c"]);
+    expect(mainNotices("CONFIRMED", list.slice(1)).map((x) => x.title)).toEqual(["b"]);
   });
 });

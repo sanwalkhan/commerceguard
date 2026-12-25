@@ -66,7 +66,7 @@ describe("matching a batch answer to products", () => {
 
 describe("choosing what to show for a product", () => {
   const notice = (title: string, reasons: string[] = [], firms: string[] = []) => ({ title, recall_date: "2025-05-08", source: "cpsc", confidence: "possible", reasons, firms });
-  const answer = (...recalls: object[]) => stockFinding({ recalled: true, best_match: "possible", resale: { verdict: "verify" }, recalls });
+  const answer = (...recalls: object[]) => stockFinding({ recalled: true, best_match: "possible", resale: { verdict: "verify" }, recalls }, "EB-100");
   const other = (brand: string | null, ...recalls: object[]) => {
     const f = answer(...recalls);
     return namesOtherBrand(brand, [f.match!, ...f.others]);
@@ -85,6 +85,12 @@ describe("choosing what to show for a product", () => {
   it("trusts Pricemend's own model signal as well as its wording", () => {
     expect(answer({ ...notice("Maker Recalls Window Coolers"), matched: { model: "EB100" } }).modelListed).toBe(true);
     expect(answer({ ...notice("Maker Recalls Window Coolers"), matched: { brand: true, product_words: ["window"] } }).modelListed).toBe(false);
+  });
+  it("is not fooled by a number in the product's name, or by a near miss", () => {
+    const lists = (m: string) => answer(notice("Maker Recalls Alarms", [`The notice lists model ${m}, but the brand was not confirmed.`])).modelListed;
+    expect(lists("10000")).toBe(false);
+    expect(lists("EB100B")).toBe(false);
+    expect(lists("eb 100".replace(" ", ""))).toBe(true);
   });
   it("marks a match weaker only when no notice names the brand", () => {
     expect(other("Emberline", notice("Brill Recalls Coffee Makers"))).toBe(true);

@@ -117,7 +117,7 @@ function toView(list: Stored): StockListView {
     cleared,
     calls: groupByQuery(list.items).length,
     items: list.items.map((i): StockItemView => {
-      const finding = !cleared && i.raw !== null ? stockFinding(i.raw) : null;
+      const finding = !cleared && i.raw !== null ? stockFinding(i.raw, i.model) : null;
       const outcome = cleared ? null : (finding?.outcome ?? (i.outcome as StockOutcome | null));
       const m = finding?.match;
       return {

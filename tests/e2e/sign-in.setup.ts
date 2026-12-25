@@ -6,6 +6,11 @@ test("sign-in protects pages, the API and the cron job", async ({ page, request 
   expect((await request.get("/api/cron/purge")).status()).toBe(401);
   expect((await request.get("/api/cron/purge", { headers: { Authorization: "Bearer e2e-cron-secret-123" } })).status()).toBe(200);
 
+  await page.goto("/guide");
+  await expect(page.getByRole("heading", { name: "Try it in five minutes" })).toBeVisible();
+  await page.getByRole("link", { name: "Open the app" }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+
   await page.goto("/recalls");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Frecalls/);
   await page.getByLabel("Password").fill("wrong");

@@ -23,7 +23,7 @@ An independent project. Not affiliated with Pricemend.
 
 | | |
 | --- | --- |
-| Tested automatically | 142 unit and integration tests, 14 browser tests, against a local stand-in for Pricemend and OpenAI |
+| Tested automatically | 144 unit and integration tests, 15 browser tests, against a local stand-in for Pricemend and OpenAI |
 | Checked against live Pricemend | An earlier version passed `npm run verify:live` on 24 December 2026. Run it again: it now also checks return dates at a second store, membership, product lists, and recalls over MCP |
 | Not yet run live | The assistant with OpenAI, and duty into EU countries |
 
@@ -111,6 +111,7 @@ Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn-style compon
 
 - [Pricemend integration](docs/API_INTEGRATION.md): endpoints, retries, retention, known limits
 - [Assistant and MCP](docs/ASSISTANT_AND_MCP.md)
+- [User guide](src/app/guide/page.tsx), served at `/guide` without signing in
 - [Deploy to Vercel](docs/DEPLOYMENT.md)
 - [Testing](docs/TESTING.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)

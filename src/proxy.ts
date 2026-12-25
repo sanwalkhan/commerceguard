@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { accessMode, SESSION_COOKIE, verifySession } from "@/lib/session";
 
-/** Everything needs a session except sign-in, the liveness probe and the cron job (which checks its own secret). */
-const PUBLIC = ["/sign-in", "/api/auth/sign-in", "/api/live", "/api/cron/purge"];
+/** Everything needs a session except the user guide, sign-in, the liveness probe and the cron job (which checks its own secret). */
+const PUBLIC = ["/guide", "/sign-in", "/api/auth/sign-in", "/api/live", "/api/cron/purge"];
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

@@ -1,4 +1,5 @@
 import { formatDate, humanize, safeUrl } from "@/lib/format";
+import { mainNotices } from "@/lib/recall";
 import type { RecallFinding, RecallMatch } from "@/lib/views";
 import { recallEntrySchema, type RecallCheckResponse } from "../pricemend/schemas";
 import { evidence, fact, strings } from "./shared";
@@ -8,11 +9,19 @@ const isDict = (v: unknown): v is Dict => typeof v === "object" && v !== null &&
 const looksLikeRecall = (v: unknown): v is Dict =>
   isDict(v) && ("recall_date" in v || "hazards" in v || ("number" in v && "source" in v) || isDict(v.recall));
 
+const plainModel = (v: unknown) => (typeof v === "string" ? v.toLowerCase().replace(/[^a-z0-9]/g, "") : "");
+
+/**
+ * Pricemend also looks for model numbers in the product's name, so "10000 mAh"
+ * can match a notice for model 10000. Only the model that was entered counts.
+ */
+const sameModel = (entered: string | null | undefined, listed: unknown[]) => plainModel(entered) !== "" && listed.some((v) => plainModel(v) === plainModel(entered));
+
 /**
  * The list is called `recalls` today, but Pricemend does not document that, so
  * fall back to finding it by its contents.
  */
-export function findMatches(response: Dict): RecallMatch[] {
+export function findMatches(response: Dict, model?: string | null): RecallMatch[] {
   const lists = ["recalls", "matches", "results", ...Object.keys(response)];
   const key = lists.find((k) => Array.isArray(response[k]) && (response[k] as unknown[]).some(looksLikeRecall));
   if (!key) return [];
@@ -34,7 +43,7 @@ export function findMatches(response: Dict): RecallMatch[] {
         recallDate: r.recall_date ?? null,
         match: (level as string | undefined) ?? null,
         reasons,
-        modelListed: (isDict(outer.matched) && Boolean(outer.matched.model)) || reasons.some((v) => /\blists (the |this )?model\b/i.test(v)),
+        modelListed: sameModel(model, [isDict(outer.matched) ? outer.matched.model : null, ...reasons.map((v) => /\blists (?:the |this )?model ([^\s,;]+)/i.exec(v)?.[1])]),
         hazards: r.hazards ?? [],
         remedies: r.remedies ?? [],
         models: r.models ?? [],
@@ -100,9 +109,9 @@ const MODEL_ONLY = {
   nextStep: "Hold the product back. Open the notice, look for your brand and model, and check any serial numbers or dates it gives.",
 };
 
-export function interpretRecall(r: RecallCheckResponse): RecallFinding {
+export function interpretRecall(r: RecallCheckResponse, model?: string | null): RecallFinding {
   const outcome = recallOutcome(r);
-  const matches = findMatches(r).sort((a, b) => rank(a) - rank(b));
+  const matches = findMatches(r, model).sort((a, b) => rank(a) - rank(b));
   const modelOnly = outcome === "POSSIBLE" && matches.some(listsModel);
   const store = r.store_return;
   const remedy = isDict(r.remedy) ? r.remedy : null;
@@ -123,7 +132,7 @@ export function interpretRecall(r: RecallCheckResponse): RecallFinding {
     storeReturn: store
       ? [fact("Store return deadline", formatDate(store.deadline)), fact("Days left", store.days_left)].filter((f) => f.value !== null)
       : [],
-    evidence: matches.map((m) =>
+    evidence: mainNotices(outcome, matches).map((m) =>
       evidence({
         claim: m.title ?? m.product ?? "Recall notice",
         url: m.url,
