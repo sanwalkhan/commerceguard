@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Brand } from "@/components/app-nav";
 import { CopyBlock } from "@/components/copy-block";
 import { Panel, Status } from "@/components/primitives";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { Button } from "@/components/ui/button";
 import type { Tone } from "@/lib/views";
 
@@ -57,12 +59,14 @@ const Inputs = ({ items }: { items: [string, string][] }) => (
 
 const PAGES: [string, string, string][] = [
   ["/stock", "Stock check", "Check up to 100 products for recalls at once, and see how much money is tied up in the risky ones."],
-  ["/assistant", "Assistant", "Ask in plain words. It looks things up before it answers and shows the facts it used."],
-  ["/returns", "Return eligibility", "Whether an item can go back, the last day, the fees, and the store's own exceptions."],
-  ["/recalls", "Recalls", "One product against US consumer, food, drug, medical device and vehicle recall notices."],
-  ["/duty", "Import duty", "An estimate for goods entering the US, the UK or an EU country, with each charge listed."],
+  ["/assistant", "Commerce assistant", "Ask in plain words. It looks things up before it answers and shows the facts it used."],
+  ["/returns", "Returns and refunds", "Whether an item can go back, the last day, the fees, and the store's own exceptions."],
+  ["/recalls", "Product recalls", "One product against US consumer, food, drug, medical device and vehicle recall notices."],
+  ["/duty", "Tariffs and imports", "An estimate for goods entering the US, the UK or an EU country, with each charge listed."],
   ["/retailers", "Retailer policies", "A store's return and price rules, with quotes and the date each page was read."],
-  ["/investigations/new", "New investigation", "Several of these checks for one product, on one page you can come back to."],
+  ["/investigations/new", "Product investigation", "Several of these checks for one product, on one page you can come back to."],
+  ["/investigations", "Investigation history", "Every check you've run. Search, filter, reopen or delete it."],
+  ["/products", "Saved products", "Products you've checked before, ready to check again without retyping."],
   ["/usage", "API usage", "How many Pricemend calls the app has made, and any that failed."],
 ];
 
@@ -84,16 +88,17 @@ const TERMS: [string, string][] = [
 export default function GuidePage() {
   return (
     <>
-      <a href="#guide" className="sr-only z-50 rounded-md bg-ink px-4 py-2 text-canvas focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
+      <a href="#guide" className="sr-only z-50 rounded-md bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
       <header className="sticky top-0 z-20 border-b bg-rail">
-        <div className="mx-auto flex h-14 max-w-[70rem] items-center justify-between gap-4 px-4 sm:px-8">
-          <p className="font-semibold">CommerceGuard <span className="font-normal text-ink-3">user guide</span></p>
-          <Button asChild size="sm"><Link href="/">Open the app</Link></Button>
+        <div className="mx-auto flex h-14 max-w-[76rem] items-center justify-between gap-4 px-4 sm:px-8">
+          <Link href="/guide" aria-label="CommerceGuard user guide" className="rounded-md"><Brand /></Link>
+          <div className="flex items-center gap-2"><ThemeSwitch className="hidden sm:flex" /><Button asChild size="sm"><Link href="/">Open the app</Link></Button></div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[70rem] gap-x-14 px-4 py-9 sm:px-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-[76rem] gap-x-14 px-4 py-9 sm:px-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <nav aria-label="On this page" className="mb-9 lg:sticky lg:top-20 lg:mb-0 lg:self-start">
+          <ThemeSwitch className="mb-5 sm:hidden" />
           <p className="text-sm text-ink-3">On this page</p>
           <ul className="mt-2 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
             {SECTIONS.map(([id, title]) => <li key={id}><a href={`#${id}`} className="block rounded-sm py-1 text-sm text-ink-2 hover:text-ink hover:underline">{title}</a></li>)}
@@ -102,7 +107,7 @@ export default function GuidePage() {
 
         <main id="guide" className="max-w-[44rem] min-w-0 space-y-9">
           <div>
-            <h1 className="text-2xl leading-tight font-semibold tracking-[-0.01em]">Find out what you shouldn&apos;t be selling, before a customer does</h1>
+            <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.015em] sm:text-[2rem]">Find out what you shouldn&apos;t be selling, before a customer does</h1>
             <p className="mt-3 text-ink-2">CommerceGuard is for small resellers. Paste a stock list and it shows which products match a safety recall, which need a closer look, and how much of your money is in them. It also answers questions about returns, store policies and import duty.</p>
           </div>
 
@@ -124,16 +129,16 @@ export default function GuidePage() {
                 <p>Paste this into the box, keep USD, and press Check for recalls. The products are real. The quantities and prices are made up.</p>
                 <CopyBlock text={SAMPLE} label="Sample stock list" />
               </Step>
-              <Step title="2. Return something as a paid member" page="Return eligibility" href="/returns" calls="about 3 calls" expect={<p>Returns open until at least January 15, 2027, with the store&apos;s note that members get until January 31.</p>}>
+              <Step title="2. Return something as a paid member" page="Returns and refunds" href="/returns" calls="about 3 calls" expect={<p>Returns open until at least January 15, 2027, with the store&apos;s note that members get until January 31.</p>}>
                 <Inputs items={[["Store", "Best Buy, United States"], ["Purchase date", "November 1, 2026"], ["Store membership", "Paid member"]]} />
               </Step>
-              <Step title="3. Ask about a category with its own rule" page="Return eligibility" href="/returns" calls="about 3 calls" expect={<p>A warning that Target has its own rule for electronics, and that the 30 days have probably ended. Without the category, most items are open until January 18, 2027.</p>}>
+              <Step title="3. Ask about a category with its own rule" page="Returns and refunds" href="/returns" calls="about 3 calls" expect={<p>A warning that Target has its own rule for electronics, and that the 30 days have probably ended. Without the category, most items are open until January 18, 2027.</p>}>
                 <Inputs items={[["Store", "Target, United States"], ["Purchase date", "October 20, 2026"], ["Category", "electronics"]]} />
               </Step>
-              <Step title="4. Estimate import duty" page="Import duty" href="/duty" calls="1 call" expect={<p>$3,480.00 in duty and $3,536.57 with fees, with each charge listed.</p>}>
+              <Step title="4. Estimate import duty" page="Tariffs and imports" href="/duty" calls="1 call" expect={<p>$3,480.00 in duty and $3,536.57 with fees, with each charge listed.</p>}>
                 <Inputs items={[["Tariff code", "6109.10 (cotton T-shirts)"], ["Customs value", "12000"], ["Country of origin", "Vietnam"], ["Importing into", "United States"]]} />
               </Step>
-              <Step title="5. Ask the assistant" page="Assistant" href="/assistant" calls="1 to 4 calls" expect={<p>A clear yes with the reason, and a card of facts underneath that comes straight from the lookup.</p>}>
+              <Step title="5. Ask the assistant" page="Commerce assistant" href="/assistant" calls="1 to 4 calls" expect={<p>A clear yes with the reason, and a card of facts underneath that comes straight from the lookup.</p>}>
                 <CopyBlock text="Is the CLAM Outdoors hand warmer model OCH01 recalled? Can I sell it?" label="Sample question" />
               </Step>
             </ol>

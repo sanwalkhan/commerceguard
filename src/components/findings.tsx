@@ -4,7 +4,7 @@ import { formatDate, formatDateTime, formatMoney, hostOf, humanize, plural } fro
 import { CHECK_LABELS, type Check } from "@/lib/input";
 import { mainNotices } from "@/lib/recall";
 import type { Answer, CheckResult, DutyFinding, EligibilityFinding, Evidence, Fact, PolicyFinding, RecallFinding, Tone } from "@/lib/views";
-import { Panel, Status, ToneIcon } from "./primitives";
+import { Explain, Panel, Status, ToneIcon, toneSoft } from "./primitives";
 import { cn } from "@/lib/utils";
 
 const NOT_STATED = <span className="text-ink-3">Not stated</span>;
@@ -28,7 +28,7 @@ function Section({ title, children, fold = false }: { title: string; children: R
   if (fold) {
     return (
       <details className="border-t px-5 py-4 sm:px-6">
-        <summary className="w-fit rounded-sm text-sm font-semibold hover:text-white">{title}</summary>
+        <summary className="w-fit rounded-sm text-sm font-semibold hover:text-link">{title}</summary>
         <div className="mt-2">{children}</div>
       </details>
     );
@@ -150,6 +150,14 @@ function EligibilityBody({ f, fetchedAt }: { f: EligibilityFinding; fetchedAt: s
           ...(f.canAdjust !== "no" || f.adjustDeadline ? [{ label: "Last day to ask for it", value: formatDate(f.adjustDeadline) ?? "Not stated" }] : []),
         ]}
       />
+      <div className="border-t px-5 py-4 sm:px-6">
+        <Explain question="Return, refund or price adjustment?">
+          <p>These are different, and one doesn&apos;t guarantee another.</p>
+          <p><strong className="font-medium">Return:</strong> you send the item back within the store&apos;s time limit.</p>
+          <p><strong className="font-medium">Refund:</strong> the money you get for a return. Fees, condition and missing receipts can reduce it.</p>
+          <p><strong className="font-medium">Price adjustment:</strong> you keep the item, and the store pays back the difference after a price drop.</p>
+        </Explain>
+      </div>
       {f.categoryRule.length > 0 && (
         <Section title="The rule for this category">
           <ul className="max-w-[75ch] list-disc space-y-1.5 pl-5 [overflow-wrap:anywhere] marker:text-ink-3">{f.categoryRule.map((s, i) => <li key={i}>{s}</li>)}</ul>
@@ -258,6 +266,15 @@ function DutyBody({ f }: { f: DutyFinding }) {
           { label: "Effective rate", value: f.effectiveRatePct !== null ? `${f.effectiveRatePct}%` : "Not stated" },
         ]}
       />
+      <div className="border-t px-5 py-4 sm:px-6">
+        <Explain question="Trade terms in plain English">
+          <p><strong className="font-medium">Regular duty:</strong> the normal rate for this kind of product.</p>
+          <p><strong className="font-medium">Additional duties:</strong> extra tariffs on goods from certain countries or industries, added on top.</p>
+          <p><strong className="font-medium">Effective rate:</strong> all the duties together, as a share of the customs value.</p>
+          <p><strong className="font-medium">Merchandise processing and harbor fees:</strong> small US government charges for handling the shipment.</p>
+          <p><strong className="font-medium">VAT:</strong> sales tax charged on import in the UK and the EU. A registered business can often reclaim it.</p>
+        </Explain>
+      </div>
       <Section title="How the estimate is made up">
         <table className="w-full text-left">
           <caption className="sr-only">Duty and fees returned by Pricemend</caption>
@@ -364,9 +381,9 @@ export function ResultPanel({ result, showLabel = true }: { result: CheckResult;
   const state = ok ? { tone: ok.finding.tone, headline: ok.finding.headline, text: ok.finding.explanation } : plainState(result.check, result);
   const confidence = ok && ok.check !== "RECALL" ? confidenceLabel(ok.finding.confidence) : null;
   return (
-    <Panel id={result.check.toLowerCase()} aria-label={CHECK_LABELS[result.check]} data-outcome={ok ? ok.finding.outcome : result.status} className="scroll-mt-20">
-      <div className="px-5 py-5 sm:px-6">
-        {showLabel && <p className="mb-2 text-sm text-ink-3">{CHECK_LABELS[result.check]}</p>}
+    <Panel id={result.check.toLowerCase()} aria-label={CHECK_LABELS[result.check]} data-outcome={ok ? ok.finding.outcome : result.status} className="scroll-mt-24">
+      <div className={cn("rounded-t-lg px-5 py-5 sm:px-6", toneSoft[state.tone])}>
+        {showLabel && <p className="mb-2 text-sm text-ink-2">{CHECK_LABELS[result.check]}</p>}
         <div className="flex items-start gap-3">
           <ToneIcon tone={state.tone} className="mt-1 size-5" />
           <div className="min-w-0">

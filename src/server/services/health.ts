@@ -57,6 +57,29 @@ export async function checkConnections(userId: string) {
   return { checkedAt: new Date().toISOString(), probes, plan };
 }
 
+export type Connection = { state: "connected" | "not_configured" | "auth_failed" | "unavailable" | "unchecked"; detail: string; at: string | null };
+
+const AUTH_CODES = ["PRICEMEND_AUTH", "PRICEMEND_PLAN"];
+
+/** What the last real call showed. Nothing is assumed when there has been none. */
+export async function lastConnection(userId: string): Promise<Connection> {
+  if (!getEnv().PRICEMEND_API_KEY) return { state: "not_configured", detail: "Add PRICEMEND_API_KEY on the server to use your own plan.", at: null };
+  const last = await db().apiUsageLog.findFirst({ where: { userId, channel: "REST" }, orderBy: { createdAt: "desc" } });
+  if (!last) return { state: "unchecked", detail: "No calls have been made yet.", at: null };
+  const at = last.createdAt.toISOString();
+  if (last.ok) return { state: "connected", detail: "The last lookup worked.", at };
+  if (AUTH_CODES.includes(last.errorCode ?? "")) return { state: "auth_failed", detail: "Pricemend refused the key or the plan has ended.", at };
+  if (["PRICEMEND_NOT_FOUND", "PRICEMEND_REJECTED"].includes(last.errorCode ?? "")) return { state: "connected", detail: "Pricemend answered, but couldn't use the last request.", at };
+  if (last.errorCode === "PRICEMEND_RATE_LIMITED") return { state: "unavailable", detail: "Pricemend's call limit was reached.", at };
+  return { state: "unavailable", detail: "The last lookup didn't get an answer.", at };
+}
+
+/** Tests the key alone, with one call. */
+export async function testConnection(userId: string): Promise<Connection> {
+  if (getEnv().PRICEMEND_API_KEY) await pricemendFor({ userId }).usage().catch(() => undefined);
+  return lastConnection(userId);
+}
+
 /** Whether each setting is present. Never the value. */
 export function configuration() {
   const env = getEnv();

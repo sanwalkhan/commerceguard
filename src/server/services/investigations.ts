@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { dutyCurrency } from "@/lib/countries";
 import { listWords, missingFor, parseStoredInput, type Check, type createInvestigationSchema, type InvestigationInput } from "@/lib/input";
-import type { CheckResult, Evidence, FindingByCheck, InvestigationView } from "@/lib/views";
+import type { CheckResult, Evidence, FindingByCheck, InvestigationEvent, InvestigationView } from "@/lib/views";
 import { db } from "../db";
 import { AppError, toAppError } from "../errors";
 import { interpretDuty } from "../interpret/duty";
@@ -184,7 +184,7 @@ async function saveProduct(userId: string, input: InvestigationInput) {
   return product.id;
 }
 
-export async function createInvestigation(userId: string, payload: z.output<typeof createInvestigationSchema>): Promise<InvestigationView> {
+export async function createInvestigation(userId: string, payload: z.output<typeof createInvestigationSchema>, onEvent: (event: InvestigationEvent) => void = () => undefined): Promise<InvestigationView> {
   const { checks, input, idempotencyKey } = payload;
   const byKey = { userId_idempotencyKey: { userId, idempotencyKey } };
   const repeat = await db().investigation.findUnique({ where: byKey, include: RESULTS });
@@ -215,6 +215,7 @@ export async function createInvestigation(userId: string, payload: z.output<type
     throw error;
   }
 
+  onEvent({ type: "accepted" });
   const client = pricemendFor({ userId, investigationId: id });
   // Returns and policy both read the store's record; fetch it once.
   let store: Promise<RetailerResponse> | null = null;
@@ -222,11 +223,14 @@ export async function createInvestigation(userId: string, payload: z.output<type
   try {
     const results = await Promise.all(
       checks.map(async (check) => {
+        if (!missingFor(check, input).length) onEvent({ type: "check", check, state: "asking" });
         const result = await runCheck(check, calls);
         await saveCheck(id, check, input, result);
+        onEvent({ type: "check", check, state: result.status });
         return result.status;
       }),
     );
+    onEvent({ type: "saving" });
     const succeeded = results.filter((s) => s === "SUCCEEDED").length;
     const status = succeeded === results.length ? "COMPLETED" : succeeded > 0 ? "PARTIAL" : "FAILED";
     const stored = await db().investigation.update({
@@ -349,12 +353,35 @@ function toSummary(stored: StoredSummary): InvestigationSummary {
 
 export const PAGE_SIZE = 20;
 
-export async function listInvestigations(userId: string, options: { page?: number; query?: string; check?: Check } = {}) {
+export const HISTORY_RESULTS = {
+  attention: "Needs attention",
+  completed: "All checks completed",
+  incomplete: "Some checks missing or failed",
+} as const;
+export type HistoryResult = keyof typeof HISTORY_RESULTS;
+export type HistoryFilters = { page?: number; query?: string; check?: Check; store?: string; result?: HistoryResult; oldestFirst?: boolean };
+
+const RESULT_FILTER: Record<HistoryResult, Prisma.InvestigationWhereInput> = {
+  attention: { purgedAt: null, recall: { is: { outcome: { in: ["CONFIRMED", "POSSIBLE"] } } } },
+  completed: { status: "COMPLETED" },
+  incomplete: { status: { in: ["PARTIAL", "FAILED"] } },
+};
+
+/** Stores that appear in this person's history, for the filter. */
+export async function historyStores(userId: string): Promise<string[]> {
+  const rows = await db().$queryRaw<{ name: string }[]>`
+    SELECT DISTINCT input->>'retailerName' AS name FROM "Investigation"
+    WHERE "userId" = ${userId} AND input->>'retailerName' IS NOT NULL ORDER BY 1 LIMIT 200`;
+  return rows.map((r) => r.name);
+}
+
+export async function listInvestigations(userId: string, options: HistoryFilters = {}) {
   const page = Math.max(1, options.page ?? 1);
   const contains = options.query ? { contains: options.query, mode: "insensitive" as const } : null;
   const where: Prisma.InvestigationWhereInput = {
     userId,
     ...(options.check ? { checks: { has: options.check } } : {}),
+    AND: [options.store ? { input: { path: ["retailerName"], equals: options.store } } : {}, options.result ? RESULT_FILTER[options.result] : {}],
     ...(contains
       ? {
           OR: [
@@ -367,7 +394,7 @@ export async function listInvestigations(userId: string, options: { page?: numbe
   };
   const [total, rows] = await Promise.all([
     db().investigation.count({ where }),
-    db().investigation.findMany({ where, include: SUMMARY, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+    db().investigation.findMany({ where, include: SUMMARY, orderBy: { createdAt: options.oldestFirst ? "asc" : "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
   ]);
   return { total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)), items: rows.map(toSummary) };
 }
@@ -407,4 +434,53 @@ export async function overview(userId: string) {
   ].map(({ id, title, kind, deadline, createdAt }) => ({ id, title, kind, deadline, createdAt })),
   ];
   return { total, lists, recent: recent.map(toSummary), attention };
+}
+
+export type Totals = { investigations: number; returns: number; recallMatches: number; listedMatches: number; tariffs: number };
+
+/** Dashboard counts. Each one is a count of stored records, never an estimate. */
+export async function totals(userId: string): Promise<Totals> {
+  const matched = { outcome: { in: ["CONFIRMED", "POSSIBLE"] } };
+  const [investigations, returns, recalls, listed, tariffs] = await Promise.all([
+    db().investigation.count({ where: { userId } }),
+    db().investigation.count({ where: { userId, checks: { has: "ELIGIBILITY" } } }),
+    db().investigation.count({ where: { userId, purgedAt: null, recall: { is: matched } } }),
+    db().stockItem.count({ where: { ...matched, list: { userId, purgedAt: null } } }),
+    db().investigation.count({ where: { userId, checks: { has: "DUTY" } } }),
+  ]);
+  return { investigations, returns, recallMatches: recalls + listed, listedMatches: listed, tariffs };
+}
+
+export type SavedProduct = { id: string; title: string; detail: string; checks: number; latest: InvestigationSummary | null };
+
+/** Every product that has been looked up, with its latest check. */
+export async function listProducts(userId: string, options: { page?: number; query?: string } = {}) {
+  const page = Math.max(1, options.page ?? 1);
+  const contains = options.query ? { contains: options.query, mode: "insensitive" as const } : null;
+  const where: Prisma.ProductWhereInput = {
+    userId,
+    investigations: { some: {} },
+    ...(contains ? { OR: [{ name: contains }, { brand: contains }, { model: contains }, { upc: contains }] } : {}),
+  };
+  const [total, rows] = await Promise.all([
+    db().product.count({ where }),
+    db().product.findMany({
+      where,
+      include: { _count: { select: { investigations: true } }, investigations: { include: SUMMARY, orderBy: { createdAt: "desc" }, take: 1 } },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+  ]);
+  return {
+    total,
+    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    items: rows.map((p): SavedProduct => ({
+      id: p.id,
+      title: [p.brand, p.name ?? p.model].filter(Boolean).join(" ") || `Barcode ${p.upc}`,
+      detail: [p.name && p.model ? `Model ${p.model}` : null, p.upc ? `Barcode ${p.upc}` : null].filter(Boolean).join(", "),
+      checks: p._count.investigations,
+      latest: p.investigations[0] ? toSummary(p.investigations[0]) : null,
+    })),
+  };
 }

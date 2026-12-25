@@ -124,7 +124,7 @@ export default async function StockListPage({ params }: { params: Promise<{ id: 
         ))}
         <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-ink-3">
           <p>Margin is selling price minus cost, before duty, fees and shipping.</p>
-          <ConfirmButton path={`/api/stock/${list.id}`} label="Delete list" confirmLabel="Delete" question="Delete this list for good?" then="/stock" />
+          <ConfirmButton path={`/api/stock/${list.id}`} label="Delete list" confirmLabel="Delete" question="Delete this list for good?" detail="The products and their results are removed. This can't be undone." done="List deleted" then="/stock" />
         </div>
       </div>
     </div>

@@ -31,6 +31,8 @@ npm run build
 npm run test:e2e
 ```
 
+`layout.spec.ts` opens every page at 17 widths from 320 to 2560 pixels, in light and dark, and fails if anything runs off the screen or is cut off. It also runs the axe accessibility rules on every page in both themes.
+
 These also fail if the browser logs an error, contacts any other host, or receives an API key.
 
 ## Live and stand-in data

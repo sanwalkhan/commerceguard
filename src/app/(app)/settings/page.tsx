@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ConfirmButton, ConnectionCheck, SignOutButton } from "@/components/actions";
 import { PageHeader, Panel, Status } from "@/components/primitives";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { configuration } from "@/server/services/health";
 import { RETENTION_DAYS } from "@/server/services/retention";
 import { requireUser } from "@/server/user";
@@ -18,10 +19,15 @@ export default async function SettingsPage() {
   ];
   return (
     <>
-      <PageHeader title="Settings">Keys are read from the server&apos;s environment. They can&apos;t be viewed or changed here.</PageHeader>
+      <PageHeader title="Settings">How CommerceGuard looks, what it&apos;s connected to, and what it keeps.</PageHeader>
       <div className="max-w-3xl space-y-6">
+        <Panel className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="max-w-md"><h2 className="font-semibold">Appearance</h2><p className="mt-1 text-sm text-ink-3">System follows your device&apos;s light or dark setting. The choice is remembered in this browser.</p></div>
+          <ThemeSwitch labels className="w-full sm:w-fit" />
+        </Panel>
         <Panel className="p-5">
           <h2 className="font-semibold">Configuration</h2>
+          <p className="mt-1 text-sm text-ink-3">Set by whoever runs the server. Keys and passwords can&apos;t be viewed or changed here.</p>
           <ul className="mt-2 divide-y">
             {rows.map(([label, ok, text]) => <li key={label} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[13rem_1fr]"><Status tone={ok ? "good" : "caution"}>{label}</Status><span className="text-ink-2">{text}</span></li>)}
             <li className="grid gap-x-6 py-3 sm:grid-cols-[13rem_1fr]"><span className="text-sm text-ink-3">Pricemend API</span><span className="break-all text-ink-2">{c.pricemendUrl}</span></li>
@@ -32,9 +38,9 @@ export default async function SettingsPage() {
         <Panel className="p-5">
           <h2 className="font-semibold">Stored Pricemend data</h2>
           <p className="mt-1.5 mb-4 max-w-[65ch] text-ink-2">Pricemend&apos;s terms allow a record to be kept for up to {RETENTION_DAYS} days, and ask you to delete stored records when a trial or plan ends. This clears all findings, sources and assistant answers now. What you typed stays in your history.</p>
-          <ConfirmButton path="/api/data" label="Clear Pricemend data" confirmLabel="Clear" question="Clear every stored finding?" />
+          <ConfirmButton path="/api/data" label="Clear Pricemend data" confirmLabel="Clear" question="Clear every stored finding?" detail="Findings, sources and assistant answers are removed now. Your product details and past questions stay. This can't be undone." done="Pricemend data cleared" />
         </Panel>
-        {c.password && <Panel className="flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="font-semibold">Session</h2><p className="text-sm text-ink-3">Signed in as {c.ownerEmail}</p></div><SignOutButton /></Panel>}
+        {c.password && <Panel className="flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="font-semibold">Account</h2><p className="mt-1 text-sm text-ink-3">Signed in as {c.ownerEmail}. Signing out ends this session on the server, so it can&apos;t be reused.</p></div><SignOutButton /></Panel>}
       </div>
     </>
   );

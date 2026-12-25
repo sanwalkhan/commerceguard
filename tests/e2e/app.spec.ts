@@ -43,7 +43,7 @@ test("runs an investigation and shows the evidence", async ({ page }) => {
   await page.getByLabel("Product name").fill("Hand warmer");
   await page.getByLabel("Brand").fill("Emberline");
   await page.getByLabel("Model number").fill("HW-10");
-  await page.getByRole("checkbox", { name: /Import duty/ }).check();
+  await page.getByRole("checkbox", { name: /[Dd]uty/ }).check();
   await page.getByText("Find a tariff code").click();
   await page.getByRole("textbox", { name: "Describe the product" }).fill("headphones");
   await page.getByRole("button", { name: "Search" }).click();
@@ -164,20 +164,36 @@ test("asks the assistant, and holds back figures it can't support", async ({ pag
 
 test("finds, reopens and deletes a record in history", async ({ page }) => {
   await open(page, "/investigations");
+  // Asked in the test above, so both checks are on record: one store, and one product.
+  await page.getByLabel("Store").selectOption("Northline");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(/store=Northline/);
+  await expect(page.getByRole("link", { name: /kettle/ })).toHaveCount(0);
+  await page.getByLabel("Store").selectOption("");
+  await page.getByLabel("Result").selectOption({ index: 1 });
+  await page.getByLabel("Order").selectOption("oldest");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(/sort=oldest/);
+  await page.getByLabel("Result").selectOption("");
   await page.getByRole("searchbox", { name: "Search history" }).fill("kettle");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "No recall found" })).toHaveCount(1);
   await page.getByRole("link", { name: /kettle/ }).click();
   await page.getByRole("button", { name: "Delete record" }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Delete record" }).click();
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/investigations$/);
+  await expect(page.getByText("Record deleted")).toBeVisible();
   await expect(page.getByRole("link", { name: /kettle/ })).toHaveCount(0);
   await page.getByRole("link", { name: "Emberline Hand warmer" }).first().click();
   await page.getByRole("link", { name: "Check again" }).click();
   await expect(page.getByLabel("Model number")).toHaveValue("HW-10");
 });
 
-test("overview and usage count what really happened", async ({ page }) => {
+test("dashboard and usage count what really happened", async ({ page }) => {
   await open(page, "/");
   await expect(page.getByText("Matches a recall").first()).toBeVisible();
   await open(page, "/usage");
@@ -195,8 +211,8 @@ test("works on a phone without sideways scrolling", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }
   await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("dialog").getByRole("link", { name: "Recalls" }).click();
-  await expect(page.getByRole("heading", { name: "Recalls" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("link", { name: "Product recalls" }).click();
+  await expect(page.getByRole("heading", { name: "Product recalls" })).toBeVisible();
 });
 
 test("clears stored Pricemend data on request", async ({ page }) => {

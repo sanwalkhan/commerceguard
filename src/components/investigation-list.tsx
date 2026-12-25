@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { formatDate, formatMoney } from "@/lib/format";
 import { CHECK_LABELS } from "@/lib/input";
 import type { Tone } from "@/lib/views";
 import type { InvestigationSummary } from "@/server/services/investigations";
-import { Status } from "./primitives";
+import { Badge } from "./primitives";
 
 export const OUTCOMES: Record<string, { text: string; tone: Tone }> = {
   RETURN_OPEN: { text: "Return open", tone: "good" },
@@ -30,18 +31,26 @@ function outcomeOf(c: InvestigationSummary["checks"][number], item: Investigatio
   return OUTCOMES[c.outcome] ?? { text: c.outcome, tone: "neutral" as const };
 }
 
+export function Outcomes({ item }: { item: InvestigationSummary }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {item.checks.length ? item.checks.map((c) => { const o = outcomeOf(c, item); return <Badge key={c.check} tone={o.tone}>{o.text}</Badge>; }) : <Badge tone="neutral">{item.status === "RUNNING" ? "Running" : "Did not finish"}</Badge>}
+    </div>
+  );
+}
+
 export function InvestigationList({ items }: { items: InvestigationSummary[] }) {
   return (
     <ul className="divide-y">
       {items.map((item) => (
-        <li key={item.id} className="relative px-5 py-3.5 hover:bg-raised/50">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-            <Link href={`/investigations/${item.id}`} className="min-w-0 truncate rounded-sm font-medium after:absolute after:inset-0">{item.title}</Link>
-            <time dateTime={item.createdAt} className="text-sm text-ink-3">{formatDate(item.createdAt)}</time>
+        <li key={item.id} className="relative flex items-center gap-4 px-5 py-3.5 hover:bg-raised">
+          <div className="min-w-0 flex-1">
+            <Link href={`/investigations/${item.id}`} className="rounded-sm font-medium break-words after:absolute after:inset-0">{item.title}</Link>
+            <p className="mt-0.5 text-sm text-ink-3">{item.retailer && item.title !== `${item.retailer} purchase` && `${item.retailer}, `}<time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time></p>
+            <div className="mt-2"><Outcomes item={item} /></div>
           </div>
-          <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
-            {item.checks.length ? item.checks.map((c) => { const o = outcomeOf(c, item); return <Status key={c.check} tone={o.tone}>{o.text}</Status>; }) : <Status tone="neutral">{item.status === "RUNNING" ? "Running" : "Did not finish"}</Status>}
-          </div>
+          <span aria-hidden className="hidden shrink-0 items-center gap-1 text-sm text-link sm:flex">View details<ChevronRight className="size-4" /></span>
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-3 sm:hidden" />
         </li>
       ))}
     </ul>

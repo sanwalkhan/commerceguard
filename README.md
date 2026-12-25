@@ -11,21 +11,21 @@ An independent project. Not affiliated with Pricemend.
 | Page | Uses |
 | --- | --- |
 | Stock check | `POST /v1/recalls/check/batch`. A CSV or pasted list of up to 100 products, sorted into Don't sell, Check first, Not checked and No recall found, with the stock value at risk |
-| New investigation | Any mix of the four checks below, run in parallel. One failure does not lose the others |
-| Return eligibility | `GET /v1/eligibility` and `GET /v1/retailers/{id}`. Gives the last day to return and the last day to ask for a price adjustment as two dates |
-| Recalls | `POST /v1/recalls/check`. Confirmed, possible, none found, or not enough information |
-| Import duty | `POST /v1/tariff/duty` and `GET /v1/hts/search`, into the US, the UK and the EU |
+| Product investigation | Any mix of the four checks below, run in parallel. One failure does not lose the others |
+| Returns and refunds | `GET /v1/eligibility` and `GET /v1/retailers/{id}`. Gives the last day to return and the last day to ask for a price adjustment as two dates |
+| Product recalls | `POST /v1/recalls/check`. Confirmed, possible, none found, or not enough information |
+| Tariffs and imports | `POST /v1/tariff/duty` and `GET /v1/hts/search`, into the US, the UK and the EU |
 | Retailer policies | `GET /v1/retailers/{id}` and `GET /v1/search`, with quotes, read dates and source status |
-| Assistant | OpenAI plus Pricemend's MCP server at `/mcp` |
-| Overview, History, API usage, Settings | This app's own database. No invented figures |
+| Commerce assistant | OpenAI plus Pricemend's MCP server at `/mcp` |
+| Dashboard, History, Saved products, API usage, Settings | This app's own database. No invented figures |
 
 ## Status
 
 | | |
 | --- | --- |
-| Tested automatically | 144 unit and integration tests, 15 browser tests, against a local stand-in for Pricemend and OpenAI |
+| Tested automatically | 148 unit and integration tests, 24 browser tests, against a local stand-in for Pricemend and OpenAI |
 | Checked against live Pricemend | An earlier version passed `npm run verify:live` on 24 December 2026. Run it again: it now also checks return dates at a second store, membership, product lists, and recalls over MCP |
-| Not yet run live | The assistant with OpenAI, and duty into EU countries |
+| Not yet run live | Duty into EU countries |
 
 See [known limits](docs/API_INTEGRATION.md#known-limits).
 

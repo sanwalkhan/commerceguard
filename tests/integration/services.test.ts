@@ -145,6 +145,51 @@ describe.skipIf(!url)("services", async () => {
     expect(await usage.usageSummary(userId)).toMatchObject({ total: 3, failed: 0, successRate: 1 });
   });
 
+  it("filters and sorts the history, and counts only stored records", async () => {
+    await run(["POLICY"], purchase);
+    await run(["RECALL"], { productName: "Hand warmer", brand: "Emberline", model: "HW-10" });
+    await run(["RECALL", "DUTY"], { productName: "kettle", brand: "Brill", model: "K1" });
+    const titles = async (o: object) => (await investigations.listInvestigations(userId, o)).items.map((i) => i.title);
+    expect(await investigations.historyStores(userId)).toEqual(["Northline"]);
+    expect(await titles({ store: "Northline" })).toHaveLength(1);
+    expect(await titles({ result: "attention" })).toEqual(["Emberline Hand warmer"]);
+    expect(await titles({ result: "incomplete" })).toEqual(["Brill kettle"]);
+    expect(await titles({ oldestFirst: true })).toEqual((await titles({})).reverse());
+    expect(await investigations.totals(userId)).toEqual({ investigations: 3, returns: 0, recallMatches: 1, listedMatches: 0, tariffs: 1 });
+    const other = (await db().user.create({ data: { email: "o@example.com" } })).id;
+    expect(await investigations.totals(other)).toEqual({ investigations: 0, returns: 0, recallMatches: 0, listedMatches: 0, tariffs: 0 });
+    expect((await investigations.listProducts(other)).total).toBe(0);
+  });
+
+  it("keeps one saved product however often it is checked", async () => {
+    for (let i = 0; i < 2; i++) await run(["RECALL"], { productName: "Hand warmer", brand: "Emberline", model: "HW-10" });
+    const { items, total } = await investigations.listProducts(userId, { query: "hw-10" });
+    expect(total).toBe(1);
+    expect(items[0]).toMatchObject({ checks: 2 });
+    expect((await investigations.listProducts(userId, { query: "sofa" })).total).toBe(0);
+  });
+
+  it("reports the connection from the last real call", async () => {
+    expect((await health.lastConnection(userId)).state).toBe("unchecked");
+    await run(["POLICY"], purchase);
+    expect((await health.lastConnection(userId)).state).toBe("connected");
+    process.env.PRICEMEND_API_KEY = "pm_test_wrong";
+    try { expect((await health.testConnection(userId)).state).toBe("auth_failed"); } finally { process.env.PRICEMEND_API_KEY = TEST_KEY; }
+    expect((await health.testConnection(userId)).state).toBe("connected");
+    await run(["RECALL"], { productName: "quota" });
+    expect((await health.lastConnection(userId)).state).toBe("unavailable");
+  });
+
+  it("reports each step as it happens", async () => {
+    const seen: string[] = [];
+    await investigations.createInvestigation(userId, createInvestigationSchema.parse({ idempotencyKey: crypto.randomUUID(), checks: ["RECALL", "DUTY"], input: { productName: "kettle" } }), (e) => seen.push(e.type === "check" ? `${e.check} ${e.state}` : e.type));
+    expect(seen[0]).toBe("accepted");
+    expect(seen.at(-1)).toBe("saving");
+    expect(seen.indexOf("RECALL asking")).toBeLessThan(seen.indexOf("RECALL SUCCEEDED"));
+    expect(seen).toContain("DUTY INSUFFICIENT_INPUT");
+    expect(seen).not.toContain("DUTY asking");
+  });
+
   it("does not show one user another's records", async () => {
     const view = await run(["POLICY"], purchase);
     const other = await db().user.create({ data: { email: "other@example.com" } });

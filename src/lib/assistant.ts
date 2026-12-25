@@ -44,3 +44,9 @@ export const askSchema = z.object({
   conversationId: z.string().max(40).optional(),
   message: z.string().trim().min(1, "Type a question first").max(2000, "Keep the question under 2,000 characters"),
 });
+
+/** Sent while the assistant works. */
+export type AssistantEvent =
+  | { type: "thinking" }
+  | { type: "tool"; id: string; name: string; state: "running" | "ok" | "failed" }
+  | { type: "checking" };

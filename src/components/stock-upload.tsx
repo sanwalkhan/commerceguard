@@ -63,7 +63,7 @@ export function StockUpload() {
           onDragOver={(e) => { e.preventDefault(); setOver(true); }}
           onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); void load(e.dataTransfer.files[0]); }}
-          className={cn("flex flex-wrap items-center justify-between gap-4 rounded-md border border-dashed border-line-strong px-4 py-5", over && "bg-raised")}
+          className={cn("flex flex-wrap items-center justify-between gap-4 rounded-md border border-dashed border-control bg-canvas px-4 py-6", over && "border-accent bg-accent-soft")}
         >
           <div>
             <p className="font-medium">Drop a CSV file here</p>
@@ -74,8 +74,8 @@ export function StockUpload() {
         </div>
 
         <div>
-          <label htmlFor="pasted" className="mb-1.5 block text-[0.8125rem] font-medium text-ink-2">Or paste rows from a spreadsheet, with the column names</label>
-          <textarea id="pasted" rows={5} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} placeholder={"Product name\tBrand\tModel\tBarcode\tQuantity\tCost\tSelling price"} className="w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm placeholder:text-ink-3 hover:border-ink-3" />
+          <label htmlFor="pasted" className="mb-1.5 block text-sm font-medium">Or paste rows from a spreadsheet, with the column names</label>
+          <textarea id="pasted" rows={5} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} placeholder={"Product name\tBrand\tModel\tBarcode\tQuantity\tCost\tSelling price"} className="w-full rounded-md border border-control bg-panel px-3 py-2 text-base placeholder:text-ink-3 hover:border-ink-2 sm:text-sm" />
         </div>
 
         {table && (

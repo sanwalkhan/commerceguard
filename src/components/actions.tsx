@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
 import { LoaderCircle } from "lucide-react";
 import { api, messageOf } from "@/lib/api";
 import { formatDateTime, formatDuration } from "@/lib/format";
@@ -9,41 +10,47 @@ import type { Probe } from "@/server/services/health";
 import type { Fact } from "@/lib/views";
 import { Facts } from "./findings";
 import { Notice, Status } from "./primitives";
+import { toast } from "./toast";
 import { Button } from "./ui/button";
 
-/** A destructive action asks once, in place. */
-export function ConfirmButton({ path, label, confirmLabel, question, then }: { path: string; label: string; confirmLabel: string; question: string; then?: string }) {
+/** A destructive action asks once, and says what will happen. */
+export function ConfirmButton({ path, label, confirmLabel, question, detail, done, then }: { path: string; label: string; confirmLabel: string; question: string; detail: string; done: string; then?: string }) {
   const router = useRouter();
-  const [stage, setStage] = useState<"idle" | "asking" | "busy">("idle");
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   async function run() {
-    setStage("busy");
+    setBusy(true);
     setProblem(null);
     try {
       await api(path, { method: "DELETE" });
+      setOpen(false);
+      toast(done);
       if (then) router.push(then);
       router.refresh();
     } catch (error) {
       setProblem(messageOf(error));
     }
-    setStage("idle");
+    setBusy(false);
   }
 
-  if (stage === "idle") {
-    return (
-      <div>
-        <Button variant="danger" onClick={() => setStage("asking")}>{label}</Button>
-        {problem && <p role="alert" className="mt-2 text-sm text-critical">{problem}</p>}
-      </div>
-    );
-  }
   return (
-    <div role="group" aria-label={question} className="flex flex-wrap items-center gap-2">
-      <p className="text-sm text-ink-2">{question}</p>
-      <Button variant="danger" autoFocus onClick={run} disabled={stage === "busy"}>{confirmLabel}</Button>
-      <Button variant="ghost" onClick={() => setStage("idle")} disabled={stage === "busy"}>Cancel</Button>
-    </div>
+    <Dialog.Root open={open} onOpenChange={(next) => { if (!busy) { setOpen(next); setProblem(null); } }}>
+      <Dialog.Trigger asChild><Button variant="danger">{label}</Button></Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-overlay" />
+        <Dialog.Content role="alertdialog" className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border bg-panel p-6 shadow-float">
+          <Dialog.Title className="text-lg font-semibold">{question}</Dialog.Title>
+          <Dialog.Description className="mt-2 text-ink-2">{detail}</Dialog.Description>
+          {problem && <div className="mt-4"><Notice tone="critical">{problem}</Notice></div>}
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Dialog.Close asChild><Button variant="secondary" disabled={busy}>Cancel</Button></Dialog.Close>
+            <Button variant="danger" onClick={run} disabled={busy}>{busy && <LoaderCircle aria-hidden className="animate-spin" />}{confirmLabel}</Button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

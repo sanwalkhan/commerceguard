@@ -161,3 +161,9 @@ export type InvestigationView = {
 };
 
 export type ApiError = { error: { code: string; message: string; fields?: Record<string, string>; requestId?: string } };
+
+/** Sent while an investigation runs. Each one marks something that has happened. */
+export type InvestigationEvent =
+  | { type: "accepted" }
+  | { type: "check"; check: Check; state: "asking" | "SUCCEEDED" | "FAILED" | "INSUFFICIENT_INPUT" }
+  | { type: "saving" };

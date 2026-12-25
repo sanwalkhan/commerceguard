@@ -99,7 +99,7 @@ export function RetailerPicker({ value, onChange, ...aria }: Props) {
           } else if (e.key === "Escape") setOpen(false);
         }}
       />
-      <ul id={listId} role="listbox" aria-label="Stores" hidden={!showList} className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-line-strong bg-raised p-1 shadow-xl shadow-black/40">
+      <ul id={listId} role="listbox" aria-label="Stores" hidden={!showList} className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-line-strong bg-panel p-1 shadow-float">
         {showList &&
           matches.map((m, i) => (
             <li
@@ -109,7 +109,7 @@ export function RetailerPicker({ value, onChange, ...aria }: Props) {
               aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); choose(m); }}
               onMouseEnter={() => setActive(i)}
-              className={cn("flex cursor-pointer items-baseline justify-between gap-3 rounded-sm px-2.5 py-2 text-sm", i === active && "bg-line")}
+              className={cn("flex cursor-pointer items-baseline justify-between gap-3 rounded-sm px-2.5 py-2 text-sm", i === active && "bg-raised")}
             >
               <span className="truncate">{m.name}</span>
               {m.country && <span className="shrink-0 text-ink-3">{countryName(m.country)}</span>}

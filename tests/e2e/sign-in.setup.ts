@@ -13,12 +13,19 @@ test("sign-in protects pages, the API and the cron job", async ({ page, request 
 
   await page.goto("/recalls");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Frecalls/);
-  await page.getByLabel("Password").fill("wrong");
+  await page.waitForFunction(() => Object.keys(document.querySelector("form input")!).some((key) => key.startsWith("__reactProps$")));
+  const password = page.getByLabel("Password", { exact: true });
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(password).toHaveAttribute("aria-invalid", "true");
+  await password.fill("wrong");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("That password isn't right.")).toBeVisible();
-  await page.getByLabel("Password").fill(E2E_PASSWORD);
+  await password.fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Recalls" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Product recalls" })).toBeVisible();
   await page.context().storageState({ path: "test-results/session.json" });
 
   // Signing out ends the session itself, so a copied cookie is useless.

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { AppNav } from "@/components/app-nav";
+import { Sidebar, TopBar } from "@/components/app-nav";
 import { Notice, Panel } from "@/components/primitives";
 import { getEnv, isNonLiveSource } from "@/server/env";
 import { AppError } from "@/server/errors";
@@ -36,16 +36,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
   return (
     <div className="lg:flex">
-      <a href="#main" className="sr-only z-50 rounded-md bg-ink px-4 py-2 text-canvas focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
-      <AppNav />
-      <main id="main" className="min-w-0 flex-1 px-4 py-7 sm:px-8 lg:px-10 lg:py-9">
-        <div className="mx-auto max-w-[70rem]">
-          {isNonLiveSource(getEnv()) && (
-            <div className="mb-6"><Notice tone="caution" title="Not live data">PRICEMEND_BASE_URL or PRICEMEND_MCP_URL points somewhere other than pricemend.com. Don&apos;t act on these results.</Notice></div>
-          )}
-          {children}
-        </div>
-      </main>
+      <a href="#main" className="sr-only z-50 rounded-md bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
+      <Sidebar />
+      <div className="min-w-0 flex-1">
+        <TopBar canSignOut={Boolean(getEnv().APP_PASSWORD)} />
+        <main id="main" className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <div className="mx-auto max-w-[76rem]">
+            {isNonLiveSource(getEnv()) && (
+              <div className="mb-6"><Notice tone="caution" title="Not live data">PRICEMEND_BASE_URL or PRICEMEND_MCP_URL points somewhere other than pricemend.com. Don&apos;t act on these results.</Notice></div>
+            )}
+            {children}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

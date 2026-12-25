@@ -1,7 +1,7 @@
 import "server-only";
 import OpenAI from "openai";
 import type { AssistantMessage, Prisma } from "@/generated/prisma/client";
-import type { AssistantAnswer, MessageView } from "@/lib/assistant";
+import type { AssistantAnswer, AssistantEvent, MessageView } from "@/lib/assistant";
 import { runAssistant, type ToolRun, type Turn } from "../assistant/run";
 import { db } from "../db";
 import { getEnv } from "../env";
@@ -25,7 +25,7 @@ function toView(m: AssistantMessage): MessageView {
   };
 }
 
-export async function ask(userId: string, message: string, conversationId?: string) {
+export async function ask(userId: string, message: string, conversationId?: string, onEvent?: (event: AssistantEvent) => void) {
   const env = getEnv();
   if (!env.OPENAI_API_KEY) throw new AppError("NOT_CONFIGURED", "The assistant needs an OpenAI key. Set OPENAI_API_KEY and restart the server.", 503);
   await reserveCalls(userId, 4);
@@ -44,7 +44,7 @@ export async function ask(userId: string, message: string, conversationId?: stri
   try {
     const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 45_000, maxRetries: 1 });
     const askedAt = new Date();
-    const result = await runAssistant({ openai, model: env.OPENAI_MODEL, mcp, onCall: (r) => recordCall("OPENAI", r, { userId }) }, history, message);
+    const result = await runAssistant({ openai, model: env.OPENAI_MODEL, mcp, onEvent, onCall: (r) => recordCall("OPENAI", r, { userId }) }, history, message);
 
     // Saved together once answered, so a failed attempt leaves no half conversation.
     const messages: Prisma.AssistantMessageCreateWithoutConversationInput[] = [

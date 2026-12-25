@@ -1,39 +1,93 @@
 @import "tailwindcss";
 
+/* The collapsed sidebar is a preference on <html>, set before first paint. */
+@custom-variant nav-collapsed (html[data-nav="collapsed"] &);
+
+/* Every colour in the app comes from here. Components never name a raw colour. */
 @theme {
   --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
   /* Reserved for a source's own words. Our wording is never set in serif. */
   --font-quote: "Source Serif 4 Variable", ui-serif, Georgia, serif;
 
-  --color-canvas: #0b1526;
-  --color-rail: #091120;
-  --color-panel: #101d33;
-  --color-raised: #172743;
-  --color-line: #21324f;
-  --color-line-strong: #3a5078;
-  --color-ink: #e8eef8;
-  --color-ink-2: #b6c3d9;
-  --color-ink-3: #8c9dba;
-  --color-link: #8db4ff;
-  --color-series: #5b8def;
+  --color-canvas: #f4f6f8;
+  --color-rail: #ffffff;
+  --color-panel: #ffffff;
+  --color-raised: #edf0f4;
+  --color-line: #e0e4ea;
+  --color-line-strong: #c4ccd6;
+  --color-control: #7f8a9a;
+  --color-ink: #171c24;
+  --color-ink-2: #434d5b;
+  --color-ink-3: #5d6877;
+  --color-accent: #0d5f7f;
+  --color-accent-hover: #0a4a63;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #e2eff4;
+  --color-link: #0b5c7c;
+  --color-series: #1f7fa3;
 
-  --color-good: #58c394;
-  --color-caution: #e6ab4c;
-  --color-critical: #f0816f;
-  --color-critical-mark: #e0604c;
+  --color-good: #11694a;
+  --color-good-soft: #e5f3ec;
+  --color-caution: #865300;
+  --color-caution-soft: #fbf0da;
+  --color-critical: #ad2a20;
+  --color-critical-soft: #fbeae8;
+  --color-critical-mark: #cc4a3e;
+  --color-overlay: rgb(18 26 38 / 0.45);
+
+  --shadow-panel: 0 1px 2px rgb(23 28 36 / 0.05);
+  --shadow-float: 0 8px 28px rgb(23 28 36 / 0.16);
+}
+
+[data-theme="dark"] {
+  --color-canvas: #0b1420;
+  --color-rail: #0e1927;
+  --color-panel: #121f30;
+  --color-raised: #1b2b40;
+  --color-line: #22334a;
+  --color-line-strong: #38506e;
+  --color-control: #5f7897;
+  --color-ink: #e9eff7;
+  --color-ink-2: #b8c5d6;
+  --color-ink-3: #93a3b8;
+  --color-accent: #74c7e2;
+  --color-accent-hover: #9ad9ee;
+  --color-on-accent: #06202b;
+  --color-accent-soft: #14344a;
+  --color-link: #86cfe8;
+  --color-series: #4aa6c7;
+
+  --color-good: #62c99b;
+  --color-good-soft: #12332f;
+  --color-caution: #e8b158;
+  --color-caution-soft: #342c1b;
+  --color-critical: #f38b7b;
+  --color-critical-soft: #3b2228;
+  --color-critical-mark: #de6555;
+  --color-overlay: rgb(3 8 15 / 0.68);
+
+  --shadow-panel: none;
+  --shadow-float: 0 10px 34px rgb(0 0 0 / 0.5);
 }
 
 @layer base {
   * { border-color: var(--color-line); }
-  html { color-scheme: dark; }
+  html {
+    scroll-padding-top: 5rem; color-scheme: light; -webkit-text-size-adjust: 100%; }
+  html[data-theme="dark"] { color-scheme: dark; }
   body { @apply bg-canvas font-sans text-[0.9375rem] leading-normal text-ink antialiased; }
   h1, h2, h3 { text-wrap: balance; }
   a, button, input, select, textarea, summary, [tabindex] { @apply outline-none; }
-  :focus-visible { outline: 2px solid var(--color-link) !important; outline-offset: 2px; }
+  :focus-visible:not([data-ring="parent"]) { outline: 2px solid var(--color-link) !important; outline-offset: 2px; }
   button:not(:disabled), summary, select { cursor: pointer; }
   input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.6; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Windows high contrast removes backgrounds, so the active link needs an edge. */
+@media (forced-colors: active) {
+  [aria-current="page"], [aria-checked="true"] { outline: 2px solid; }
 }

@@ -1,7 +1,7 @@
 import type OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import type { ResponseInputItem, Tool } from "openai/resources/responses/responses";
-import { modelAnswerSchema, type AssistantAnswer, type ModelAnswer } from "@/lib/assistant";
+import { modelAnswerSchema, type AssistantAnswer, type AssistantEvent, type ModelAnswer } from "@/lib/assistant";
 import { AppError } from "../errors";
 import { log } from "../logger";
 import type { PricemendMcp } from "../mcp/client";
@@ -27,6 +27,7 @@ export type AssistantDeps = {
   mcp: Pick<PricemendMcp, "listTools" | "callTool">;
   onCall?: (record: CallRecord) => void | Promise<void>;
   today?: string;
+  onEvent?: (event: AssistantEvent) => void;
 };
 
 const MAX_ROUNDS = 8;
@@ -83,6 +84,7 @@ export async function runAssistant(deps: AssistantDeps, history: Turn[], questio
   let corrections = 0;
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
+    deps.onEvent?.({ type: "thinking" });
     const started = performance.now();
     let statusCode: number | null = null;
     let failed = false;
@@ -114,6 +116,7 @@ export async function runAssistant(deps: AssistantDeps, history: Turn[], questio
       const outputs = await Promise.all(
         calls.map(async (call, i): Promise<ResponseInputItem> => {
           let run: ToolRun = { name: call.name, args: {}, ok: false, data: null };
+          deps.onEvent?.({ type: "tool", id: call.call_id, name: call.name, state: "running" });
           try {
             if (runs.length + i >= MAX_TOOL_CALLS) throw new AppError("TOO_MANY_REQUESTS", "Tool call limit reached for this question.", 429);
             run.args = JSON.parse(call.arguments || "{}") as Record<string, unknown>;
@@ -129,6 +132,7 @@ export async function runAssistant(deps: AssistantDeps, history: Turn[], questio
           } catch (error) {
             run.data = { error: error instanceof AppError ? error.message : "The tool could not be called with those arguments." };
           }
+          deps.onEvent?.({ type: "tool", id: call.call_id, name: call.name, state: run.ok ? "ok" : "failed" });
           runs.push(run);
           return { type: "function_call_output", call_id: call.call_id, output: clip(run.data) };
         }),
@@ -160,6 +164,7 @@ export async function runAssistant(deps: AssistantDeps, history: Turn[], questio
       return finish("unavailable", NO_DATA);
     }
 
+    deps.onEvent?.({ type: "checking" });
     const unsupported = unsupportedFigures(parsed.answer, evidence(), asked);
     const wrong = parsed.kind === "answer" ? contradictions(parsed.answer, recallLabel(cards()), allRuns().map((t) => t.data)) : [];
     if (unsupported.length || wrong.length) {

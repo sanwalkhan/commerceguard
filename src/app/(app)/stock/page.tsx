@@ -15,7 +15,7 @@ export default async function StockPage() {
   return (
     <>
       <PageHeader title="Stock check">Check a whole product list against CPSC, FDA and NHTSA recalls before you list or ship it.</PageHeader>
-      <div className="max-w-4xl space-y-6">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <StockUpload />
         {lists.length > 0 && (
           <Panel aria-labelledby="lists">
@@ -25,7 +25,7 @@ export default async function StockPage() {
                 const count = (o: string) => l.items.filter((i) => i.outcome === o).length;
                 const [bad, maybe] = [count("CONFIRMED"), count("POSSIBLE")];
                 return (
-                  <li key={l.id} className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3.5 hover:bg-raised/50">
+                  <li key={l.id} className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3.5 hover:bg-raised">
                     <div className="min-w-0">
                       <Link href={`/stock/${l.id}`} className="block truncate rounded-sm font-medium after:absolute after:inset-0">{l.name}</Link>
                       <p className="text-sm text-ink-3">{plural(l.items.length, "product")}{l.checkedAt && `, checked ${formatDate(l.checkedAt)}`}</p>
@@ -43,6 +43,17 @@ export default async function StockPage() {
                 );
               })}
             </ul>
+          </Panel>
+        )}
+        {lists.length === 0 && (
+          <Panel className="p-5">
+            <h2 className="font-semibold">How it works</h2>
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-ink-2 marker:text-ink-3">
+              <li>Choose a CSV file, or paste rows from Excel or Google Sheets.</li>
+              <li>Check the preview, then run it. Each different product uses one Pricemend call.</li>
+              <li>See what not to sell, what to check first, and how much money is in it.</li>
+            </ol>
+            <p className="mt-4 text-sm text-ink-3">No list to hand? <Link href="/guide#try" className="text-link underline underline-offset-2">The user guide has one to copy</Link>.</p>
           </Panel>
         )}
       </div>

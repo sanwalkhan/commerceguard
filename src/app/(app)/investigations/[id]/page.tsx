@@ -54,14 +54,15 @@ export default async function InvestigationPage({ params }: { params: Promise<{ 
       </PageHeader>
       {view.status === "RUNNING" && <div className="mb-6"><Notice tone="neutral">Checks are still running. This page updates by itself.</Notice><AutoRefresh /></div>}
       {view.status === "FAILED" && view.results.length === 0 && <div className="mb-6"><Notice tone="critical">This investigation stopped before any check finished. Use “Check again” to rerun it.</Notice></div>}
-      <div className="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <div className="space-y-6 lg:sticky lg:top-9">
+      {/* On a phone the answers come before what was typed. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <div className="space-y-6 max-lg:contents lg:sticky lg:top-24">
           {view.results.length > 1 && (
             <Panel aria-label="Findings">
               <ul className="divide-y">
                 {results.map((r) => (
                   <li key={r.check}>
-                    <a href={`#${r.check.toLowerCase()}`} className="flex gap-2.5 px-4 py-3 hover:bg-raised/50">
+                    <a href={`#${r.check.toLowerCase()}`} className="flex gap-2.5 px-4 py-3 hover:bg-raised">
                       <ToneIcon tone={toneOf(r)} className="mt-0.5" />
                       <span className="min-w-0"><span className="block text-sm text-ink-3">{CHECK_LABELS[r.check]}</span><span className="block text-sm break-words">{headlineOf(r)}</span></span>
                     </a>
@@ -70,7 +71,7 @@ export default async function InvestigationPage({ params }: { params: Promise<{ 
               </ul>
             </Panel>
           )}
-          <Panel className="px-4 py-3">
+          <Panel className="px-4 py-3 max-lg:order-last">
             <h2 className="text-sm font-semibold">What you entered</h2>
             <Facts items={details} className="text-sm [&>div]:grid-cols-1!" />
           </Panel>
@@ -79,7 +80,7 @@ export default async function InvestigationPage({ params }: { params: Promise<{ 
           {results.map((r) => <ResultPanel key={r.check} result={r} />)}
           <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-ink-3">
             <p>{view.cleared ? "Pricemend data has been cleared from this record." : `Pricemend data in this record is cleared by ${formatDate(view.clearsOn)}.`}</p>
-            <ConfirmButton path={`/api/investigations/${view.id}`} label="Delete record" confirmLabel="Delete" question="Delete this record for good?" then="/investigations" />
+            <ConfirmButton path={`/api/investigations/${view.id}`} label="Delete record" confirmLabel="Delete" question="Delete this record for good?" detail="The findings, the sources and what you typed are all removed. This can't be undone." done="Record deleted" then="/investigations" />
           </div>
         </div>
       </div>

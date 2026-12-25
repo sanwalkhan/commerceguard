@@ -7,13 +7,13 @@ export const metadata: Metadata = { title: "Retailer policies" };
 export default function Page() {
   return (
     <>
-      <PageHeader title="Retailer policies">A store&apos;s return and price-adjustment rules as Pricemend read them, with the store&apos;s own wording and the date it was read.</PageHeader>
+      <PageHeader title="Retailer policies">Look up a store&apos;s return and price adjustment rules, in its own words, with the date each page was read.</PageHeader>
       <CheckWorkspace
         check="POLICY"
         submitLabel="Get policy"
-        busyLabel="Checking with Pricemend"
-        emptyTitle="Choose a store"
-        emptyText="You'll see its return window, fees, exclusions and price-adjustment rules, and whether each source page still says the same."
+        needs={["The store's name"]}
+        gets={["Its return window, including for members and holidays", "Fees, exclusions and conditions", "Price adjustment rules", "Whether the store's page still says the same"]}
+        next="Next step: for one purchase, use Returns and refunds. It applies these rules to your date."
       />
     </>
   );
