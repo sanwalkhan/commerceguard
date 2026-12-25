@@ -78,7 +78,8 @@ export class PricemendMcp {
     if (!(ALLOWED_TOOLS as readonly string[]).includes(name)) throw new AppError("FORBIDDEN", `The assistant may not use "${name}".`, 403);
     return this.tracked(name, async () => {
       const result = await this.client.callTool({ name, arguments: args }, undefined, { timeout: this.timeout });
-      return { ok: result.isError !== true, data: readContent(result) };
+      const data = readContent(result);
+      return { ok: result.isError !== true && !isRefusal(data), data };
     });
   }
 
@@ -109,6 +110,13 @@ export class PricemendMcp {
       });
     }
   }
+}
+
+/** Pricemend can refuse a lookup without setting `isError`, and say so in the body. */
+function isRefusal(data: unknown): boolean {
+  if (typeof data !== "object" || data === null || Array.isArray(data)) return false;
+  const { error, detail } = data as Record<string, unknown>;
+  return [error, detail].some((v) => typeof v === "string" && v !== "") && Object.keys(data).length <= 3;
 }
 
 /** Prefers structured output; otherwise parses text blocks as JSON where they are JSON. */

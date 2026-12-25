@@ -28,6 +28,7 @@ describe("MCP client over Streamable HTTP", () => {
 
   it("reports a tool error as a failed lookup", async () => {
     expect(await mcp.callTool("eligibility", { store: "x", purchase_date: "2026-12-01" })).toMatchObject({ ok: false });
+    expect(await mcp.callTool("store_policy", { store: "gone_us" })).toMatchObject({ ok: false, data: { error: "no such store" } });
   });
 
   it("explains an unreachable server", async () => {

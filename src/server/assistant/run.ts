@@ -6,6 +6,7 @@ import { AppError } from "../errors";
 import { log } from "../logger";
 import type { PricemendMcp } from "../mcp/client";
 import type { CallRecord } from "../pricemend/client";
+import { eligibilitySchema } from "../pricemend/schemas";
 import { factCards, recallLabel } from "./facts";
 import { collectSources, contradictions, unsupportedFigures } from "./grounding";
 import { instructions } from "./prompt";
@@ -118,8 +119,9 @@ export async function runAssistant(deps: AssistantDeps, history: Turn[], questio
             run.args = JSON.parse(call.arguments || "{}") as Record<string, unknown>;
             let result = await deps.mcp.callTool(call.name, run.args);
             // Stores with one window refuse a category, and the whole lookup with it.
+            // The refusal can be marked as a success, so its contents decide.
             const { item_category: category, ...rest } = run.args;
-            if (!result.ok && call.name === "eligibility" && typeof category === "string") {
+            if (call.name === "eligibility" && typeof category === "string" && (!result.ok || !eligibilitySchema.safeParse(result.data).success)) {
               result = await deps.mcp.callTool(call.name, rest);
               run = { ...run, args: rest, category };
             }

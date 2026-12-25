@@ -27,9 +27,9 @@ function mcpServer() {
   const server = new McpServer({ name: "pricemend-stub", version: "0" });
   const text = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data) }] });
   server.registerTool("find_store", { description: "Resolve a shop name", inputSchema: { query: z.string() } }, async () => text(fx.search));
-  server.registerTool("store_policy", { description: "Policy", inputSchema: { store: z.string() } }, async ({ store }) => text(store === "harbor_us" ? fx.harbor : fx.retailer));
+  server.registerTool("store_policy", { description: "Policy", inputSchema: { store: z.string() } }, async ({ store }) => text(store === "gone_us" ? { error: "no such store" } : store === "harbor_us" ? fx.harbor : fx.retailer));
   server.registerTool("eligibility", { description: "Eligibility", inputSchema: { store: z.string(), purchase_date: z.string(), item_category: z.string().optional() } }, async ({ store, item_category }) =>
-    item_category ? { ...text({ error: "that retailer publishes one general return window" }), isError: true } : store === "harbor_us" ? text(fx.harborEligibility("2026-10-20", new Date().toISOString().slice(0, 10))) : store === "northline_us" ? text(fx.eligibility) : { ...text({ error: "no such store" }), isError: true });
+    item_category ? { content: [{ type: "text" as const, text: "item_category was refused: that retailer publishes one general return window." }] } : store === "harbor_us" ? text(fx.harborEligibility("2026-10-20", new Date().toISOString().slice(0, 10))) : store === "northline_us" ? text(fx.eligibility) : { ...text({ error: "no such store" }), isError: true });
   server.registerTool("check_recall", { description: "Recall check", inputSchema: { query: z.string().optional() } }, async () => text(fx.recallConfirmed));
   server.registerTool("prepare_claim", { description: "Must never reach the assistant" }, async () => text({}));
   return server;
