@@ -4,6 +4,8 @@ const leaks = ["pm_test_stubkey", "sk-test-openai"];
 
 // Every test fails on a console error, an outside request, or a key in the browser.
 test.beforeEach(async ({ page }) => {
+  // Vercel serves its visit counter itself, so it does not exist here.
+  await page.route("**/_vercel/insights/**", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
   page.on("console", (m) => { if (m.type() === "error" && !/status of (404|422)/.test(m.text())) throw new Error(`Console: ${m.text()}`); });
   page.on("pageerror", (e) => { throw e; });
   page.on("request", (r) => { expect(new URL(r.url()).hostname, r.url()).toBe("localhost"); });

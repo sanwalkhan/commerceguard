@@ -123,7 +123,7 @@ export default function GuidePage() {
               <Step title="1. Check a stock list" page="Stock check" href="/stock" calls="4 calls" expect={
                 <ul className="list-disc space-y-1 pl-5 marker:text-ink-3">
                   <li>Hand warmer and power bank under <strong className="font-medium text-ink">Don&apos;t sell</strong></li>
-                  <li>Air conditioner at the top of <strong className="font-medium text-ink">Check first</strong>. It&apos;s a Frigidaire, but its recall was published under the maker&apos;s name, Midea</li>
+                  <li>Air conditioner also under <strong className="font-medium text-ink">Don&apos;t sell</strong>. It&apos;s a Frigidaire, but its recall was published under the maker&apos;s name, Midea. The app found the model in the official notice</li>
                   <li>Pencil under <strong className="font-medium text-ink">No recall found</strong></li>
                 </ul>
               }>
@@ -198,6 +198,7 @@ export default function GuidePage() {
               <li>The app can only be as right as its data. Open the official page before you act on something that matters.</li>
               <li>It isn&apos;t legal advice.</li>
               <li>Pricemend&apos;s data is cleared after 30 days. What you typed stays until you delete it.</li>
+              <li>This site counts visits with Vercel Web Analytics. It records things like the page, country and device, without cookies or names.</li>
             </ul>
           </Part>
 

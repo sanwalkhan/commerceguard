@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import "@fontsource-variable/public-sans";
 import "@fontsource-variable/source-serif-4";
 import "./globals.css";
@@ -20,6 +21,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <Toaster />
+        {/* Anonymous visit counts, without cookies. The user guide says so. */}
+        {process.env.NODE_ENV === "production" && <Analytics />}
       </body>
     </html>
   );
